@@ -1,0 +1,8 @@
+{
+  "name": "m8-workflow",
+  "version": "1.0.0",
+  "description": "Ticket-to-PR workflow: groom tickets, design specs, implement specs and review pull requests, following shared engineering standards",
+  "author": { "name": "andresgoag" },
+  "repository": "https://github.com/andresgoag/m8_workflow",
+  "license": "MIT"
+}

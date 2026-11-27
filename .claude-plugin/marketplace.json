@@ -1,0 +1,15 @@
+{
+  "name": "m8-workflow",
+  "description": "Team engineering workflow for Claude Code: from client ticket to reviewed pull request",
+  "owner": {
+    "name": "andresgoag"
+  },
+  "plugins": [
+    {
+      "name": "m8-workflow",
+      "source": "./",
+      "description": "Ticket-to-PR workflow: groom tickets, design specs, implement specs and review pull requests, following shared engineering standards",
+      "category": "development"
+    }
+  ]
+}
