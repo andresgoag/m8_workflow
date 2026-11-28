@@ -1,3 +1,8 @@
+---
+name: testing-standards
+description: Mandatory rules for every test: each code change ships with unit tests for every unit and integration tests for every path, covering every branch and raise, with no duplicate tests, no logging assertions and a final test audit. Apply them whenever writing, planning or reviewing tests.
+---
+
 # Testing
 
 Every code change ships with tests at two levels: unit tests for each unit, and integration tests for each path.

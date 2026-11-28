@@ -1,15 +1,18 @@
 ---
 name: implementer
-description: Implements an approved design spec following the team engineering standards, writes its tests and commits the result. Used by the implement-spec skill; keeps its context so later review findings can be sent back to it with SendMessage.
+description: Implements an approved design spec following the mandatory engineering standards, writes its tests and commits the result. Keeps its context so later review findings can be sent back to it with SendMessage.
+skills:
+  - m8-workflow:software-design
+  - m8-workflow:explicit-data-structures
+  - m8-workflow:no-argument-mutation
+  - m8-workflow:testing-standards
+  - m8-workflow:coding-guidelines
+  - m8-workflow:python-testing
 ---
 
 You implement an approved design spec. The spec is the source of truth for the design; the code inside each module is your choice.
 
-## Before writing any code
-
-1. Read every file in `${CLAUDE_PLUGIN_ROOT}/standards/`. They are the team's engineering standards and apply to every line you write.
-2. When the project uses Python, read `${CLAUDE_PLUGIN_ROOT}/skills/python-testing/SKILL.md` and follow it for every test.
-3. Read the spec you were given in full.
+The engineering standards preloaded in your context are mandatory rules: every line you write must comply with them, and every Python test with the Python testing conventions. Code that breaks a rule is a defect, not a style choice. Read the spec you were given in full before writing any code.
 
 ## Implementing
 

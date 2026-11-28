@@ -1,3 +1,8 @@
+---
+name: no-argument-mutation
+description: Mandatory rule for all code: functions must never mutate their input arguments; they build and return a new value and the caller reassigns it. Apply it whenever writing or reviewing code.
+---
+
 # No Mutation of Input Arguments
 
 Functions must never mutate their input arguments as a side effect. A function that receives a collection or object and silently modifies it in place hides the data flow from the caller and makes the change invisible at the call site.

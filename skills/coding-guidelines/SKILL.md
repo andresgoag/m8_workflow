@@ -1,3 +1,8 @@
+---
+name: coding-guidelines
+description: Mandatory coding guidelines all code must follow: self-documenting code without comments, top-level imports, Docker Compose for system-level setup, database queries and schema changes, transactions, and business logic kept separate from the layer that exposes it. Apply them whenever designing, writing or reviewing code.
+---
+
 # General
 
 - Don't write comments or docstrings instead always write self-documenting code with clear names and no abbreviations

@@ -1,3 +1,8 @@
+---
+name: software-design
+description: Mandatory software design principles all code must follow: keep it simple, start with the data, high cohesion, low coupling, composition over inheritance, depend on abstractions, and separate creation from use. Apply them whenever designing, writing or reviewing code.
+---
+
 # Software Design Principles
 
 Always design code following these principles.

@@ -1,6 +1,6 @@
 # m8_workflow
 
-A Claude Code plugin that takes a ticket from the client meeting to a reviewed pull request. Each stage is a skill, and the engineer approves its output before the next stage starts. Design, implementation and review all follow the team's engineering standards in [`standards/`](standards/).
+A Claude Code plugin that takes a ticket from the client meeting to a reviewed pull request. Each stage is a skill, and the engineer approves its output before the next stage starts. Design, implementation and review are done by subagents that have the team's engineering standards preloaded, so every spec, line of code and review follows the same conventions.
 
 ## Install
 
@@ -36,30 +36,43 @@ To get updates, run `claude plugin marketplace update m8-workflow`.
 | 4. Review | `/m8-workflow:github-pr-review <pr-url> [ticket]` | A teammate's pull request | `reviews/pr-<n>/spec.md` and findings |
 
 1. **Groom**: run it live in the client meeting. It warns about conflicts with existing business rules, reports what is already implemented, then fills the gaps (ambiguities, error handling, UX, edge cases, security, copy).
-2. **Design**: decides data, module boundaries, contracts and data flow, and writes them as a spec. A read-only checker validates the spec against the codebase and the standards.
-3. **Implement**: an implementer agent builds the spec. A checker diffs the result against the spec, code and security reviews run, then the full test suite, then a QA agent tries to break the running application.
-4. **Review**: reverse-engineers the pull request into a spec and reviews it, without checking out the branch.
+2. **Design**: a designer agent decides data, module boundaries, contracts and data flow, and writes them as a spec. A read-only checker validates the spec against the codebase and the standards.
+3. **Implement**: an implementer agent builds the spec. A checker diffs the result against the spec, then code, security and standards reviews run, then the full test suite, then a QA agent tries to break the running application.
+4. **Review**: the designer agent reverse-engineers the pull request into a spec, then the skill runs code, security and standards reviews on it, without checking out the branch.
 
 The `python-testing` skill holds the pytest conventions. It also triggers on its own whenever you work on Python tests.
 
 ## Agents
 
-| Agent | Used by | Role |
-| --- | --- | --- |
-| `m8-workflow:implementer` | implement-spec | Implements the spec following the standards; receives review and QA fixes |
-| `m8-workflow:spec-checker` | design-spec, implement-spec | Read-only; checks a spec for consistency, or diffs code against it |
-| `m8-workflow:qa-tester` | implement-spec | Exercises the spec's scenarios in the running application; never changes code |
+| Agent | Used by | Preloaded skills | Role |
+| --- | --- | --- | --- |
+| `m8-workflow:designer` | design-spec, github-pr-review | All standards | Owns the spec format; designs a spec from acceptance criteria, or documents what a pull request implements |
+| `m8-workflow:spec-checker` | design-spec, implement-spec | All standards | Read-only; checks a spec for consistency, or diffs code against it |
+| `m8-workflow:implementer` | implement-spec | All standards, `python-testing` | Implements the spec; receives review, QA and test fixes |
+| `m8-workflow:standards-reviewer` | implement-spec, github-pr-review | All standards, `python-testing` | Read-only; reviews a branch or pull request diff against the standards |
+| `m8-workflow:qa-tester` | implement-spec | None | Exercises the spec's scenarios in the running application; never changes code |
 
 ## Standards
 
-[`standards/`](standards/) holds the team's engineering standards: software design, explicit data structures, no argument mutation, testing, and general engineering rules (Docker Compose, database queries and schema changes, business logic). The workflow skills and agents read these files whenever they run. They are not loaded into your other sessions.
+The team's engineering standards are skills, preloaded into the agents above through their `skills:` frontmatter, so they are part of each agent's instructions from the start:
 
-To apply the standards to every session, copy them into your user rules:
+| Skill | Covers |
+| --- | --- |
+| `software-design` | KISS, data first, cohesion, coupling, composition, abstractions, creation vs. use |
+| `explicit-data-structures` | Typed structures instead of anonymous dicts, lists and tuples |
+| `no-argument-mutation` | Functions return new values instead of mutating their arguments |
+| `testing-standards` | Unit and integration coverage, no duplicate tests, final test audit |
+| `coding-guidelines` | Code style, Docker Compose, database queries and schema changes, business logic placement |
+| `python-testing` | pytest conventions |
+
+Outside the workflow, Claude loads a standards skill when your task matches its description. To apply them to every session, copy them into your user rules:
 
 ```
-cp ~/.claude/plugins/marketplaces/m8-workflow/standards/*.md ~/.claude/rules/
+for skill in software-design explicit-data-structures no-argument-mutation testing-standards coding-guidelines; do
+  cp ~/.claude/plugins/marketplaces/m8-workflow/skills/$skill/SKILL.md ~/.claude/rules/$skill.md
+done
 ```
 
 ## Contributing
 
-Edit a skill, agent or standard, bump `version` in `.claude-plugin/plugin.json`, and open a pull request. Run `claude plugin validate .` before pushing.
+Edit a skill or agent, bump `version` in `.claude-plugin/plugin.json`, and open a pull request. Run `claude plugin validate .` before pushing.

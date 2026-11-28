@@ -6,8 +6,9 @@ argument-hint: <path to spec, e.g. specs/<slug>/spec.md>
 
 # Implement Spec
 
-Input: path to a design spec. If none is given, ask for one. Read the spec and every file in `${CLAUDE_PLUGIN_ROOT}/standards/` before starting; the standards are the team's engineering standards.
+Input: path to a design spec. If none is given, ask for one. Read the spec before starting.
 The engineer approved the spec and guards its design, not the implementation.
+Code is written and checked only by subagents that have the mandatory engineering standards preloaded; do not edit code yourself.
 
 ## Process
 
@@ -27,7 +28,7 @@ Run these reviews:
 
 - Invoke the `code-review` skill at high effort on the current branch to review the committed changes and report all findings. It must not apply fixes or post comments
 - Invoke the `security-review` skill
-- Check the branch diff against the engineering standards and add each violation as a finding
+- Spawn a fresh `m8-workflow:standards-reviewer` subagent with the commit range from the base branch to the feature branch's last commit (`<base branch>...<head commit>`)
 
 If findings are reported, send them to the implementer subagent with `SendMessage`. Tell it to fix them, re-run its tests and commit the fixes, and that it may decline a finding by giving the reason. Declined findings are reported in step 6.
 

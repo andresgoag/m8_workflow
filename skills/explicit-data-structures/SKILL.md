@@ -1,3 +1,8 @@
+---
+name: explicit-data-structures
+description: Mandatory rule for all code: data that crosses a function boundary must be an explicit, immutable typed structure (dataclass, NamedTuple, Pydantic model, interface), never an anonymous dict, list or tuple, and functions return a single structured value. Apply it whenever designing, writing or reviewing code.
+---
+
 # Prefer Explicit Data Structures Over Anonymous Collections
 
 Data that travels between functions must be modelled with an explicit type for example a dataclass, a NamedTuple, a Pydantic model, a TypeScript interface, a struct, etc. not with an anonymous dictionary, list, or tuple. Anonymous collections carry no names, no types, and no contract: the caller has to read the callee's body to learn what position `1` means or which keys exist.
