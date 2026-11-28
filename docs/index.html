@@ -8,128 +8,153 @@
 <meta name="description" content="How the m8-workflow Claude Code plugin takes a ticket from the client meeting to a reviewed pull request.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap">
 <style>
-/* Layout: one reading column; the stage explorer breaks wider for its swimlane diagram, step list beside it on desktop, below on phones */
+/* Layout: landing page of full-width bands (hero, pipeline, explorer, standards, outputs, install); each band centers a 1160px column with the side gutter on its inner wrapper */
 :root {
-  --bg: #f3f5f8;
+  --page: #f8fbf9;
   --surface: #ffffff;
-  --ink: #15202b;
-  --muted: #586878;
-  --line: #d3dae2;
-  --lane: #e9edf2;
-  --accent: #2856c4;
-  --accent-soft: #e3eafa;
-  --gate: #a86400;
-  --gate-soft: #fbefdc;
-  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --band: #eff6f1;
+  --ink: #1e2d26;
+  --muted: #62736b;
+  --line: #dce8e1;
+  --lane: #f2f7f3;
+  --accent: #2f7d5b;
+  --accent-deep: #1f5641;
+  --accent-soft: #e2f1e8;
+  --gate: #a8742a;
+  --gate-soft: #faf1e2;
+  --font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
   --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --shadow: 0 1px 2px rgba(31, 86, 65, 0.05), 0 8px 24px rgba(31, 86, 65, 0.06);
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0e141b; --surface: #161f29; --ink: #e5ecf3; --muted: #93a3b4; --line: #2a3644; --lane: #131b24;
-    --accent: #85a6ff; --accent-soft: #1c2a47; --gate: #f2a641; --gate-soft: #33260f; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0e141b; --surface: #161f29; --ink: #e5ecf3; --muted: #93a3b4; --line: #2a3644; --lane: #131b24;
-  --accent: #85a6ff; --accent-soft: #1c2a47; --gate: #f2a641; --gate-soft: #33260f; color-scheme: dark;
-}
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font: 400 15px/1.6 var(--font-body);
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 0 4rem;
-}
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 600; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 15.5px/1.65 var(--font-body); }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; color: var(--ink); }
+h1 { font-size: clamp(2.3rem, 5.4vw, 3.6rem); font-weight: 700; letter-spacing: -0.03em; }
+h2 { font-size: clamp(1.6rem, 3vw, 2.15rem); font-weight: 700; letter-spacing: -0.02em; }
+h3 { font-size: 1.2rem; font-weight: 700; }
 p { margin: 0; }
 a { color: var(--accent); }
 code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 4rem; }
-.prose { max-width: 68ch; display: grid; gap: 0.9rem; }
-.eyebrow { font: 600 0.72rem/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.lead { font-size: 1.12rem; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
-header.top { padding-top: 3.5rem; display: grid; gap: 1.2rem; }
-.install { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.band { padding-block: 5.5rem; }
+.band.tinted { background: var(--band); }
+.band-inner {
+  max-width: 1160px; margin: 0 auto; display: grid; gap: 2.5rem;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.section-head { max-width: 46rem; display: grid; gap: 0.8rem; }
+.section-head p { color: var(--muted); font-size: 1.05rem; }
+.eyebrow { font: 600 0.74rem/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.prose { max-width: 66ch; display: grid; gap: 0.9rem; }
+
+.nav { padding-block: 1.1rem; }
+.nav .band-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { display: inline-flex; align-items: center; gap: 0.55rem; font: 700 1.02rem var(--font-display); color: var(--ink); text-decoration: none; }
+.brand-mark { width: 26px; height: 26px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+.nav-links { display: flex; flex-wrap: wrap; gap: 0.2rem; }
+.nav-links button, .nav-links a {
+  font: 500 0.88rem var(--font-body); color: var(--muted); background: none; border: 0; cursor: pointer;
+  padding: 0.45rem 0.7rem; border-radius: 8px; text-decoration: none;
+}
+.nav-links button:hover, .nav-links a:hover { color: var(--ink); background: var(--accent-soft); }
+
+.hero { padding-block: 3rem 6rem; background: linear-gradient(180deg, var(--page) 0%, var(--band) 100%); }
+.hero .band-inner { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 3.5rem; }
+.hero-copy { display: grid; gap: 1.4rem; }
+.pill {
+  justify-self: start; display: inline-flex; align-items: center; gap: 0.5rem; font: 500 0.8rem var(--font-body);
+  color: var(--accent-deep); background: var(--accent-soft); border-radius: 999px; padding: 0.35rem 0.8rem;
+}
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.hero .lead { font-size: 1.15rem; color: var(--muted); max-width: 36rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+.button {
+  font: 600 0.95rem var(--font-body); border-radius: 10px; padding: 0.8rem 1.25rem; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--accent); color: #ffffff; text-decoration: none;
+}
+.button:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
+.button.secondary { background: var(--surface); color: var(--accent-deep); border-color: var(--line); }
+.button.secondary:hover { border-color: var(--accent); background: var(--surface); }
+.hero-card { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); border: 1px solid var(--line); padding: 1.4rem; display: grid; gap: 0.4rem; }
+.hero-card-title { font: 600 0.78rem var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 0.2rem 0.4rem 0.6rem; }
+.stage-row {
+  display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; text-align: left;
+  font: inherit; color: inherit; background: none; border: 0; border-radius: 12px; padding: 0.75rem 0.6rem; cursor: pointer;
+}
+.stage-row:hover { background: var(--lane); }
+.stage-row .stage-number { width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-deep); font: 700 0.9rem var(--font-display); }
+.stage-row b { display: block; font: 700 1rem var(--font-display); }
+.stage-row small { color: var(--muted); font-size: 0.84rem; }
+.stage-row .go { color: var(--accent); font-size: 1.1rem; }
+.stage-gap { display: flex; align-items: center; gap: 0.5rem; padding-left: 1.6rem; color: var(--gate); font-size: 0.76rem; font-weight: 600; }
+.stage-gap::before { content: ""; width: 1px; height: 14px; background: var(--line); margin-right: 0.9rem; }
 
 .cmd {
-  display: inline-flex; align-items: center; gap: 0.6rem; max-width: 100%;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
-  padding: 0.4rem 0.4rem 0.4rem 0.8rem; font-family: var(--font-mono); font-size: 0.82rem;
+  display: inline-flex; align-items: center; gap: 0.6rem; max-width: 100%; justify-self: start;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 0.45rem 0.45rem 0.45rem 0.9rem; font-family: var(--font-mono); font-size: 0.82rem;
 }
 .cmd span { overflow-x: auto; white-space: nowrap; min-width: 0; }
 .copy {
-  font: 500 0.75rem/1 var(--font-body); color: var(--muted); background: var(--lane);
-  border: 1px solid var(--line); border-radius: 6px; padding: 0.35rem 0.55rem; cursor: pointer; flex: none;
+  font: 600 0.74rem/1 var(--font-body); color: var(--accent-deep); background: var(--accent-soft);
+  border: 0; border-radius: 7px; padding: 0.42rem 0.65rem; cursor: pointer; flex: none;
 }
-.copy:hover { color: var(--ink); }
+.copy:hover { background: var(--accent); color: #ffffff; }
 
-.pipeline { display: grid; gap: 1.4rem; }
-.chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.5rem; }
-.chain .artifact, .chain .stage, .chain .gate-chip {
-  display: grid; gap: 0.15rem; align-content: center; padding: 0.7rem 0.9rem; border-radius: 8px; min-width: 0;
-}
-.chain .artifact { background: var(--surface); border: 1px solid var(--line); }
+.chain-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 1.6rem; }
+.chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.55rem; }
+.chain .artifact, .chain .stage, .chain .gate-chip { display: grid; gap: 0.15rem; align-content: center; padding: 0.75rem 1rem; border-radius: 12px; min-width: 0; }
+.chain .artifact { background: var(--lane); }
 .chain .artifact b { font-weight: 600; font-size: 0.9rem; }
 .chain .artifact small { color: var(--muted); font-size: 0.78rem; }
-.chain .stage {
-  background: var(--ink); color: var(--bg); border: 0; cursor: pointer; text-align: left; font: inherit;
-}
+.chain .stage { background: var(--accent); color: #ffffff; border: 0; cursor: pointer; text-align: left; font: inherit; }
 .chain .stage b { font-family: var(--font-display); font-size: 1rem; }
-.chain .stage small { font-family: var(--font-mono); font-size: 0.72rem; opacity: 0.75; }
-.chain .stage:hover, .chain .stage[aria-current="true"] { background: var(--accent); }
+.chain .stage small { font-family: var(--font-mono); font-size: 0.72rem; opacity: 0.85; }
+.chain .stage:hover, .chain .stage[aria-current="true"] { background: var(--accent-deep); }
 .chain .gate-chip { border: 1.5px dashed var(--gate); color: var(--gate); background: var(--gate-soft); font-size: 0.78rem; font-weight: 600; }
-.chain .arrow { align-self: center; color: var(--muted); font-size: 1.1rem; }
-.chain .handoff { align-self: center; color: var(--muted); font-size: 0.78rem; font-style: italic; padding-inline: 0.3rem; }
+.chain .arrow { align-self: center; color: var(--accent); font-size: 1.1rem; }
+.chain .handoff { align-self: center; color: var(--muted); font-size: 0.8rem; font-style: italic; padding-inline: 0.3rem; }
 
-.explorer { display: grid; gap: 1.5rem; }
-.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; border-bottom: 1px solid var(--line); }
-.tab {
-  font: 600 0.95rem/1 var(--font-display); color: var(--muted); background: none; border: 0;
-  border-bottom: 2px solid transparent; padding: 0.8rem 0.9rem; margin-bottom: -1px; cursor: pointer;
-}
-.tab .tab-number { font-family: var(--font-mono); font-weight: 400; font-size: 0.75rem; margin-right: 0.35rem; }
-.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-.stage-head { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
-.stage-head .prose { gap: 0.7rem; }
-.facts { display: grid; gap: 0.5rem; margin: 0; }
-.facts div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.6rem; font-size: 0.9rem; }
-.facts dt { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; padding-top: 0.2rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0.35rem; justify-self: start; }
+.tab { font: 600 0.92rem/1 var(--font-display); color: var(--muted); background: none; border: 0; border-radius: 10px; padding: 0.7rem 1rem; cursor: pointer; }
+.tab:hover { color: var(--ink); }
+.tab .tab-number { font-family: var(--font-mono); font-weight: 400; font-size: 0.74rem; margin-right: 0.4rem; opacity: 0.7; }
+.tab[aria-selected="true"] { background: var(--accent); color: #ffffff; }
+.stage-head { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+.stage-head .prose { gap: 0.8rem; }
+.stage-head .prose p { color: var(--muted); }
+.facts { display: grid; gap: 0.7rem; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.2rem; }
+.facts div { display: grid; grid-template-columns: 5.8rem minmax(0, 1fr); gap: 0.6rem; font-size: 0.9rem; }
+.facts dt { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; padding-top: 0.22rem; font-weight: 600; }
 .facts dd { margin: 0; }
 .facts .gate-text { color: var(--gate); }
 
-.board { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.2rem; align-items: start; }
-.diagram-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; display: grid; min-width: 0; }
-.legend { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--line); font-size: 0.78rem; color: var(--muted); }
-.legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
-.legend i { display: inline-block; width: 22px; height: 12px; border-radius: 3px; }
-.legend .k-skill { background: var(--ink); }
+.board { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.4rem; align-items: start; }
+.diagram-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); display: grid; min-width: 0; overflow: hidden; }
+.legend { display: flex; flex-wrap: wrap; gap: 1.1rem; padding: 0.9rem 1.2rem; border-bottom: 1px solid var(--line); font-size: 0.78rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.legend i { display: inline-block; width: 22px; height: 12px; border-radius: 4px; }
+.legend .k-skill { background: var(--accent-deep); }
 .legend .k-agent { border: 1.5px solid var(--accent); background: var(--accent-soft); border-radius: 8px; }
 .legend .k-doc { border: 1px solid var(--muted); background: var(--surface); }
 .legend .k-gate { border: 1.5px dashed var(--gate); background: var(--gate-soft); }
-.diagram-scroll { overflow-x: auto; padding: 0.5rem; }
+.diagram-scroll { overflow-x: auto; padding: 0.6rem; }
 .diagram-scroll svg { display: block; width: 100%; min-width: 760px; height: auto; }
 figure { margin: 0; }
-figcaption { padding: 0.7rem 1rem 0.9rem; border-top: 1px solid var(--line); font-size: 0.82rem; color: var(--muted); }
+figcaption { padding: 0.8rem 1.2rem 1rem; border-top: 1px solid var(--line); font-size: 0.84rem; color: var(--muted); }
 
 svg .lane-band { fill: var(--lane); }
 svg .lane-label { fill: var(--muted); font: 600 10.5px var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; }
-svg .node rect, svg .node path { transition: opacity 0.2s; }
 svg .node .body { stroke-width: 1.2; }
-svg .node.skill .body { fill: var(--ink); stroke: var(--ink); }
-svg .node.skill text { fill: var(--bg); }
+svg .node.skill .body { fill: var(--accent-deep); stroke: var(--accent-deep); }
+svg .node.skill text { fill: #ffffff; }
 svg .node.agent .body { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
 svg .node.agent text { fill: var(--ink); }
 svg .node.doc .body { fill: var(--surface); stroke: var(--muted); }
@@ -140,229 +165,285 @@ svg .node.gate text { fill: var(--ink); }
 svg .node.span .body { fill: var(--surface); stroke: var(--line); stroke-dasharray: 2 3; }
 svg .node.span text { fill: var(--muted); }
 svg .node .label { font: 600 12px var(--font-body); }
-svg .node .sub { font: 400 10px var(--font-mono); opacity: 0.8; }
+svg .node .sub { font: 400 10px var(--font-mono); opacity: 0.85; }
 svg .edge path { fill: none; stroke: var(--muted); stroke-width: 1.3; }
 svg .edge.feedback path { stroke-dasharray: 4 3; }
 svg .edge text { fill: var(--muted); font: 500 10.5px var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 svg .arrowhead { fill: var(--muted); }
-svg .arrowhead-active { fill: var(--accent); }
 svg.stepping .node, svg.stepping .edge { opacity: 0.18; }
-svg.stepping .node.span, svg.stepping .lane-band { opacity: 1; }
+svg.stepping .node.span { opacity: 1; }
 svg.stepping .node.on, svg.stepping .edge.on { opacity: 1; }
-svg .edge.on path { stroke: var(--accent); stroke-width: 2; }
-svg .edge.on text { fill: var(--accent); font-weight: 600; }
+svg .edge.on path { stroke: var(--accent); stroke-width: 2.2; }
+svg .edge.on text { fill: var(--accent-deep); font-weight: 600; }
 svg .node, svg .edge { transition: opacity 0.25s; }
 
-.steps { display: grid; gap: 0.75rem; }
-.step-controls { display: flex; gap: 0.4rem; align-items: center; }
+.steps { display: grid; gap: 0.8rem; }
+.step-controls { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
 .step-controls button {
-  font: 500 0.82rem/1 var(--font-body); color: var(--ink); background: var(--surface);
-  border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem 0.75rem; cursor: pointer;
+  font: 600 0.82rem/1 var(--font-body); color: var(--accent-deep); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 9px; padding: 0.55rem 0.8rem; cursor: pointer;
 }
+.step-controls button:hover:not(:disabled) { border-color: var(--accent); }
 .step-controls button:disabled { opacity: 0.4; cursor: default; }
 .step-controls .position { margin-left: auto; font: 400 0.78rem var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
-.step-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.step-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
 .step-list button {
   width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
-  display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); gap: 0.2rem 0.6rem;
-  background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 0.6rem 0.7rem;
+  display: grid; grid-template-columns: 1.8rem minmax(0, 1fr); gap: 0.25rem 0.7rem;
+  background: transparent; border: 1px solid transparent; border-radius: 12px; padding: 0.7rem 0.8rem;
 }
-.step-list button:hover { background: var(--surface); border-color: var(--line); }
-.step-list button[aria-pressed="true"] { background: var(--surface); border-color: var(--accent); }
+.step-list button:hover { background: var(--surface); }
+.step-list button[aria-pressed="true"] { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow); }
 .step-list .step-number {
-  grid-row: span 2; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center;
-  font: 600 0.75rem var(--font-mono); background: var(--lane); color: var(--muted);
+  grid-row: span 2; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center;
+  font: 700 0.78rem var(--font-display); background: var(--surface); border: 1px solid var(--line); color: var(--muted);
 }
-.step-list button[aria-pressed="true"] .step-number { background: var(--accent); color: var(--surface); }
-.step-list .step-title { font-weight: 600; font-size: 0.9rem; }
-.step-list .step-detail { font-size: 0.84rem; color: var(--muted); display: none; }
+.step-list button[aria-pressed="true"] .step-number { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.step-list .step-title { font-weight: 600; font-size: 0.92rem; padding-top: 0.15rem; }
+.step-list .step-detail { font-size: 0.85rem; color: var(--muted); display: none; }
 .step-list button[aria-pressed="true"] .step-detail { display: block; color: var(--ink); }
 
-.sample { display: grid; gap: 0.6rem; }
+.sample { display: grid; gap: 0.7rem; }
 .sample pre {
-  margin: 0; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
-  padding: 1rem 1.1rem; font: 400 0.8rem/1.65 var(--font-mono); color: var(--ink);
+  margin: 0; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 1.2rem 1.3rem; font: 400 0.8rem/1.7 var(--font-mono); color: var(--ink);
 }
 .sample pre .dim { color: var(--muted); }
 .sample pre .key { color: var(--accent); font-weight: 500; }
 
-.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
-th, td { text-align: left; padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { text-align: left; padding: 0.85rem 1rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 tr:last-child td { border-bottom: 0; }
-th { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-td.tick { text-align: center; color: var(--accent); font-weight: 700; }
+th { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--lane); }
+td.tick { text-align: center; color: var(--accent); }
 td.none { text-align: center; color: var(--line); }
 th.center { text-align: center; }
 
-.files { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
-.file { display: grid; gap: 0.4rem; align-content: start; padding: 1rem 1.1rem; border-top: 2px solid var(--ink); }
-.file .path { font: 500 0.85rem var(--font-mono); overflow-wrap: anywhere; }
-.file p { font-size: 0.88rem; color: var(--muted); }
+.files { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.1rem; }
+.file { display: grid; gap: 0.6rem; align-content: start; padding: 1.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.file-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-soft); display: grid; place-items: center; }
+.file .path { font: 600 0.86rem var(--font-mono); overflow-wrap: anywhere; color: var(--accent-deep); }
+.file p { font-size: 0.9rem; color: var(--muted); }
 
-.setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 2rem; }
-.setup ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.4rem; font-size: 0.92rem; }
-.setup .cmd-stack { display: grid; gap: 0.5rem; }
-footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 1.2rem; }
+.install-panel { background: var(--accent-deep); border-radius: 24px; padding: clamp(1.6rem, 4vw, 3rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5rem; color: #e6f2eb; }
+.install-panel h2 { color: #ffffff; }
+.install-panel .eyebrow { color: #9fd3b8; }
+.install-panel ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; font-size: 0.95rem; }
+.install-panel a { color: #bfe6d0; }
+.install-panel code { color: #ffffff; }
+.cmd-stack { display: grid; gap: 0.6rem; align-content: start; }
+.cmd-stack .label { font: 600 0.72rem var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; color: #9fd3b8; padding-top: 0.4rem; }
+.install-panel .cmd { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16); color: #ffffff; justify-self: stretch; }
+
+footer { padding-block: 2.5rem 3rem; color: var(--muted); font-size: 0.86rem; }
+footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
 
 @media (max-width: 900px) {
-  .board, .stage-head { grid-template-columns: minmax(0, 1fr); }
+  .hero .band-inner, .board, .stage-head, .install-panel { grid-template-columns: minmax(0, 1fr); }
+  .band { padding-block: 4rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+  html { scroll-behavior: auto; }
 }
 </style>
 </head>
 <body>
-<div class="wrap">
 
-<header class="top">
-  <span class="eyebrow">Claude Code plugin · m8-workflow</span>
-  <h1>From the client meeting to a reviewed pull request</h1>
-  <p class="lead prose">Four skills move one piece of work through four documents: client notes, a groomed ticket, a design spec and a feature branch. You approve each document before the next skill starts. Subagents with the team's engineering standards preloaded do the design, the code and the review.</p>
-  <div class="install">
-    <div class="cmd"><span>claude plugin marketplace add andresgoag/m8_workflow</span><button class="copy" type="button">Copy</button></div>
-    <div class="cmd"><span>claude plugin install m8-workflow@m8-workflow</span><button class="copy" type="button">Copy</button></div>
+<nav class="nav" aria-label="Page">
+  <div class="band-inner">
+    <a class="brand" href="https://github.com/andresgoag/m8_workflow"><span class="brand-mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M1 7h4l2-4 2 8 2-4h2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>m8 workflow</a>
+    <div class="nav-links">
+      <button type="button" data-scroll="pipeline">How it works</button>
+      <button type="button" data-scroll="explorer">Stages</button>
+      <button type="button" data-scroll="standards">Standards</button>
+      <button type="button" data-scroll="install">Install</button>
+      <a href="https://github.com/andresgoag/m8_workflow">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="band hero">
+  <div class="band-inner">
+    <div class="hero-copy">
+      <span class="pill">Claude Code plugin</span>
+      <h1>From the client meeting to a reviewed pull request</h1>
+      <p class="lead">Four skills move one piece of work through four documents. You approve each one before the next stage starts, and subagents with your team's engineering standards loaded do the design, the code and the review.</p>
+      <div class="actions">
+        <button class="button" type="button" data-scroll="explorer">See how it works</button>
+        <button class="button secondary" type="button" data-scroll="install">Install the plugin</button>
+      </div>
+    </div>
+    <div class="hero-card">
+      <span class="hero-card-title">Four stages</span>
+      <button class="stage-row stage-link" type="button" data-stage="groom"><span class="stage-number">1</span><span><b>Groom</b><small>Client notes become a ticket with EARS criteria</small></span><span class="go" aria-hidden="true">→</span></button>
+      <span class="stage-gap">You approve the ticket</span>
+      <button class="stage-row stage-link" type="button" data-stage="design"><span class="stage-number">2</span><span><b>Design</b><small>The ticket becomes specs/&lt;slug&gt;/spec.md</small></span><span class="go" aria-hidden="true">→</span></button>
+      <span class="stage-gap">You approve the spec</span>
+      <button class="stage-row stage-link" type="button" data-stage="implement"><span class="stage-number">3</span><span><b>Implement</b><small>The spec becomes a tested, reviewed branch</small></span><span class="go" aria-hidden="true">→</span></button>
+      <span class="stage-gap">You open the pull request</span>
+      <button class="stage-row stage-link" type="button" data-stage="review"><span class="stage-number">4</span><span><b>Review</b><small>A teammate's PR becomes a spec and findings</small></span><span class="go" aria-hidden="true">→</span></button>
+    </div>
   </div>
 </header>
 
-<section class="pipeline" aria-labelledby="pipeline-heading">
-  <div class="prose">
-    <span class="eyebrow">End to end</span>
-    <h2 id="pipeline-heading">What each stage takes in and hands on</h2>
-    <p>Each stage reads the document the previous stage produced. The dashed boxes are where you decide; nothing moves on without you. Select a stage to see how data moves inside it.</p>
-  </div>
-  <div class="chain" role="list">
-    <div class="artifact" role="listitem"><b>Client notes</b><small>from the meeting</small></div>
-    <span class="arrow" aria-hidden="true">→</span>
-    <button class="stage" type="button" data-stage="groom" role="listitem"><b>Groom</b><small>groom-ticket</small></button>
-    <span class="arrow" aria-hidden="true">→</span>
-    <div class="artifact" role="listitem"><b>Ticket</b><small>EARS acceptance criteria</small></div>
-    <div class="gate-chip" role="listitem">You approve</div>
-    <span class="arrow" aria-hidden="true">→</span>
-    <button class="stage" type="button" data-stage="design" role="listitem"><b>Design</b><small>design-spec</small></button>
-    <span class="arrow" aria-hidden="true">→</span>
-    <div class="artifact" role="listitem"><b>Spec</b><small class="mono">specs/&lt;slug&gt;/spec.md</small></div>
-    <div class="gate-chip" role="listitem">You approve</div>
-    <span class="arrow" aria-hidden="true">→</span>
-    <button class="stage" type="button" data-stage="implement" role="listitem"><b>Implement</b><small>implement-spec</small></button>
-    <span class="arrow" aria-hidden="true">→</span>
-    <div class="artifact" role="listitem"><b>Feature branch</b><small>tested, reviewed, QA'd</small></div>
-    <div class="gate-chip" role="listitem">You open the PR</div>
-    <span class="handoff">a teammate reviews</span>
-    <span class="arrow" aria-hidden="true">→</span>
-    <button class="stage" type="button" data-stage="review" role="listitem"><b>Review</b><small>github-pr-review</small></button>
-    <span class="arrow" aria-hidden="true">→</span>
-    <div class="artifact" role="listitem"><b>Findings</b><small class="mono">reviews/pr-&lt;n&gt;/spec.md</small></div>
-  </div>
-</section>
-
-<section class="explorer" id="explorer" aria-labelledby="explorer-heading">
-  <div class="prose">
-    <span class="eyebrow">Inside each stage</span>
-    <h2 id="explorer-heading">Who passes what to whom</h2>
-    <p>Each diagram has four lanes: you, the skill running in your session, the subagents it starts, and the repository. Step through to follow the data, or pick a step from the list.</p>
-  </div>
-  <div class="tabs" role="tablist" aria-label="Stages"></div>
-  <div class="stage-head">
-    <div class="prose">
-      <h3 id="stage-title"></h3>
-      <p id="stage-summary"></p>
-      <div class="cmd"><span id="stage-command"></span><button class="copy" type="button">Copy</button></div>
+<section class="band" id="pipeline" aria-labelledby="pipeline-heading">
+  <div class="band-inner">
+    <div class="section-head">
+      <span class="eyebrow">End to end</span>
+      <h2 id="pipeline-heading">What each stage takes in and hands on</h2>
+      <p>Each stage reads the document the previous stage produced. The dashed boxes are where you decide; nothing moves on without you. Select a stage to see how data moves inside it.</p>
     </div>
-    <dl class="facts">
-      <div><dt>Input</dt><dd id="stage-input"></dd></div>
-      <div><dt>Output</dt><dd id="stage-output"></dd></div>
-      <div><dt>You decide</dt><dd id="stage-gate" class="gate-text"></dd></div>
-    </dl>
-  </div>
-  <div class="board">
-    <figure class="diagram-card">
-      <div class="legend" aria-hidden="true">
-        <span><i class="k-skill"></i>Skill in your session</span>
-        <span><i class="k-agent"></i>Subagent</span>
-        <span><i class="k-doc"></i>Document or code</span>
-        <span><i class="k-gate"></i>Your decision</span>
-        <span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"></line></svg>Findings sent back</span>
+    <div class="chain-card">
+      <div class="chain" role="list">
+        <div class="artifact" role="listitem"><b>Client notes</b><small>from the meeting</small></div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <button class="stage stage-link" type="button" data-stage="groom" role="listitem"><b>Groom</b><small>groom-ticket</small></button>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="artifact" role="listitem"><b>Ticket</b><small>EARS acceptance criteria</small></div>
+        <div class="gate-chip" role="listitem">You approve</div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <button class="stage stage-link" type="button" data-stage="design" role="listitem"><b>Design</b><small>design-spec</small></button>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="artifact" role="listitem"><b>Spec</b><small class="mono">specs/&lt;slug&gt;/spec.md</small></div>
+        <div class="gate-chip" role="listitem">You approve</div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <button class="stage stage-link" type="button" data-stage="implement" role="listitem"><b>Implement</b><small>implement-spec</small></button>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="artifact" role="listitem"><b>Feature branch</b><small>tested, reviewed, QA'd</small></div>
+        <div class="gate-chip" role="listitem">You open the PR</div>
+        <span class="handoff">a teammate reviews</span>
+        <span class="arrow" aria-hidden="true">→</span>
+        <button class="stage stage-link" type="button" data-stage="review" role="listitem"><b>Review</b><small>github-pr-review</small></button>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="artifact" role="listitem"><b>Findings</b><small class="mono">reviews/pr-&lt;n&gt;/spec.md</small></div>
       </div>
-      <div class="diagram-scroll"><svg id="diagram" role="img"></svg></div>
-      <figcaption id="diagram-caption"></figcaption>
-    </figure>
-    <div class="steps">
-      <div class="step-controls">
-        <button type="button" id="previous-step">← Back</button>
-        <button type="button" id="next-step">Next →</button>
-        <button type="button" id="all-steps">Show all</button>
-        <span class="position" id="step-position"></span>
-      </div>
-      <ol class="step-list" id="step-list"></ol>
     </div>
   </div>
-  <div class="sample">
-    <span class="eyebrow" id="sample-label"></span>
-    <pre id="sample"></pre>
+</section>
+
+<section class="band tinted" id="explorer" aria-labelledby="explorer-heading">
+  <div class="band-inner">
+    <div class="section-head">
+      <span class="eyebrow">Inside each stage</span>
+      <h2 id="explorer-heading">Who passes what to whom</h2>
+      <p>Each diagram has four lanes: you, the skill running in your session, the subagents it starts, and the repository. Step through to follow the data, or pick a step from the list.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Stages"></div>
+    <div class="stage-head">
+      <div class="prose">
+        <h3 id="stage-title"></h3>
+        <p id="stage-summary"></p>
+        <div class="cmd"><span id="stage-command"></span><button class="copy" type="button">Copy</button></div>
+      </div>
+      <dl class="facts">
+        <div><dt>Input</dt><dd id="stage-input"></dd></div>
+        <div><dt>Output</dt><dd id="stage-output"></dd></div>
+        <div><dt>You decide</dt><dd id="stage-gate" class="gate-text"></dd></div>
+      </dl>
+    </div>
+    <div class="board">
+      <figure class="diagram-card">
+        <div class="legend" aria-hidden="true">
+          <span><i class="k-skill"></i>Skill in your session</span>
+          <span><i class="k-agent"></i>Subagent</span>
+          <span><i class="k-doc"></i>Document or code</span>
+          <span><i class="k-gate"></i>Your decision</span>
+          <span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"></line></svg>Findings sent back</span>
+        </div>
+        <div class="diagram-scroll"><svg id="diagram" role="img"></svg></div>
+        <figcaption id="diagram-caption"></figcaption>
+      </figure>
+      <div class="steps">
+        <div class="step-controls">
+          <button type="button" id="previous-step">← Back</button>
+          <button type="button" id="next-step">Next →</button>
+          <button type="button" id="all-steps">Show all</button>
+          <span class="position" id="step-position"></span>
+        </div>
+        <ol class="step-list" id="step-list"></ol>
+      </div>
+    </div>
+    <div class="sample">
+      <span class="eyebrow" id="sample-label"></span>
+      <pre id="sample"></pre>
+    </div>
   </div>
 </section>
 
-<section aria-labelledby="agents-heading" style="display:grid;gap:1.4rem">
-  <div class="prose">
-    <span class="eyebrow">Standards</span>
-    <h2 id="agents-heading">Every subagent starts with the standards loaded</h2>
-    <p>The standards are skills listed in each agent's <code>skills:</code> frontmatter, so they are part of its instructions before it reads a line of your code. Read-only agents can't edit files; they only report.</p>
-  </div>
-  <div class="table-scroll">
-    <table>
-      <thead>
-        <tr>
-          <th>Agent</th><th>Used by</th><th>Access</th>
-          <th class="center">software-design</th><th class="center">explicit-data-structures</th><th class="center">no-argument-mutation</th><th class="center">testing-standards</th><th class="center">coding-guidelines</th><th class="center">python-testing</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td><code>designer</code></td><td>design-spec, github-pr-review</td><td>Writes specs</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="none">–</td></tr>
-        <tr><td><code>spec-checker</code></td><td>design-spec, implement-spec</td><td>Read-only</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="none">–</td></tr>
-        <tr><td><code>implementer</code></td><td>implement-spec</td><td>Writes code, commits</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td></tr>
-        <tr><td><code>standards-reviewer</code></td><td>implement-spec, github-pr-review</td><td>Read-only</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td></tr>
-        <tr><td><code>qa-tester</code></td><td>implement-spec</td><td>Runs the app, never edits code</td><td class="none">–</td><td class="none">–</td><td class="none">–</td><td class="none">–</td><td class="none">–</td><td class="none">–</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section aria-labelledby="files-heading" style="display:grid;gap:1.4rem">
-  <div class="prose">
-    <span class="eyebrow">Where the work lands</span>
-    <h2 id="files-heading">What the workflow leaves behind</h2>
-  </div>
-  <div class="files">
-    <div class="file"><span class="path">Ticket (in the chat)</span><p>Title, a user story summary and numbered EARS acceptance criteria with final copy inline. Paste it into your tracker.</p></div>
-    <div class="file"><span class="path">specs/&lt;slug&gt;/spec.md</span><p>Acceptance criteria, codebase context, solution summary, data model, value objects, modules, contracts, flows, behavior scenarios and DevOps.</p></div>
-    <div class="file"><span class="path">feature branch</span><p>Commits from the implementer, including every fix that came back from the as-built diff, the reviews, the test suite and QA.</p></div>
-    <div class="file"><span class="path">reviews/pr-&lt;n&gt;/spec.md</span><p>The spec a teammate's pull request actually implements, written in the same format so you can compare it with the ticket.</p></div>
+<section class="band" id="standards" aria-labelledby="agents-heading">
+  <div class="band-inner">
+    <div class="section-head">
+      <span class="eyebrow">Standards</span>
+      <h2 id="agents-heading">Every subagent starts with the standards loaded</h2>
+      <p>The standards are skills listed in each agent's <code>skills:</code> frontmatter, so they are part of its instructions before it reads a line of your code. Read-only agents can't edit files; they only report.</p>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Agent</th><th>Used by</th><th>Access</th>
+            <th class="center">software-design</th><th class="center">explicit-data-structures</th><th class="center">no-argument-mutation</th><th class="center">testing-standards</th><th class="center">coding-guidelines</th><th class="center">python-testing</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>designer</code></td><td>design-spec, github-pr-review</td><td>Writes specs</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="none">–</td></tr>
+          <tr><td><code>spec-checker</code></td><td>design-spec, implement-spec</td><td>Read-only</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="none">–</td></tr>
+          <tr><td><code>implementer</code></td><td>implement-spec</td><td>Writes code, commits</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td></tr>
+          <tr><td><code>standards-reviewer</code></td><td>implement-spec, github-pr-review</td><td>Read-only</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td></tr>
+          <tr><td><code>qa-tester</code></td><td>implement-spec</td><td>Runs the app, never edits code</td><td class="none">–</td><td class="none">–</td><td class="none">–</td><td class="none">–</td><td class="none">–</td><td class="none">–</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </section>
 
-<section class="setup" aria-labelledby="setup-heading">
-  <div class="prose">
-    <span class="eyebrow">Setup</span>
-    <h2 id="setup-heading">Install and requirements</h2>
-    <ul>
-      <li>The <a href="https://cli.github.com/">gh CLI</a>, authenticated, for <code>github-pr-review</code></li>
-      <li>The Claude in Chrome extension, for the QA step of <code>implement-spec</code></li>
-      <li>Python and pytest; the tests the workflow writes assume them</li>
-    </ul>
-  </div>
-  <div class="cmd-stack">
-    <span class="eyebrow">Inside a Claude Code session</span>
-    <div class="cmd"><span>/plugin marketplace add andresgoag/m8_workflow</span><button class="copy" type="button">Copy</button></div>
-    <div class="cmd"><span>/plugin install m8-workflow@m8-workflow</span><button class="copy" type="button">Copy</button></div>
-    <span class="eyebrow">Get updates</span>
-    <div class="cmd"><span>claude plugin marketplace update m8-workflow</span><button class="copy" type="button">Copy</button></div>
+<section class="band tinted" aria-labelledby="files-heading">
+  <div class="band-inner">
+    <div class="section-head">
+      <span class="eyebrow">Where the work lands</span>
+      <h2 id="files-heading">What the workflow leaves behind</h2>
+    </div>
+    <div class="files">
+      <div class="file"><span class="file-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><rect x="3" y="2" width="12" height="14" rx="2" fill="none" stroke="#2f7d5b" stroke-width="1.6"></rect><path d="M6 6h6M6 9h6M6 12h4" stroke="#2f7d5b" stroke-width="1.6" stroke-linecap="round"></path></svg></span><span class="path">Ticket (in the chat)</span><p>Title, a user story summary and numbered EARS acceptance criteria with final copy inline. Paste it into your tracker.</p></div>
+      <div class="file"><span class="file-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M4 2h7l3 3v11H4z" fill="none" stroke="#2f7d5b" stroke-width="1.6" stroke-linejoin="round"></path><path d="M7 9h4M7 12h4" stroke="#2f7d5b" stroke-width="1.6" stroke-linecap="round"></path></svg></span><span class="path">specs/&lt;slug&gt;/spec.md</span><p>Acceptance criteria, codebase context, solution summary, data model, value objects, modules, contracts, flows, behavior scenarios and DevOps.</p></div>
+      <div class="file"><span class="file-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><circle cx="5" cy="4" r="2" fill="none" stroke="#2f7d5b" stroke-width="1.6"></circle><circle cx="5" cy="14" r="2" fill="none" stroke="#2f7d5b" stroke-width="1.6"></circle><circle cx="13" cy="7" r="2" fill="none" stroke="#2f7d5b" stroke-width="1.6"></circle><path d="M5 6v6M13 9c0 3-8 1-8 3" fill="none" stroke="#2f7d5b" stroke-width="1.6"></path></svg></span><span class="path">feature branch</span><p>Commits from the implementer, including every fix that came back from the as-built diff, the reviews, the test suite and QA.</p></div>
+      <div class="file"><span class="file-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><circle cx="8" cy="8" r="5" fill="none" stroke="#2f7d5b" stroke-width="1.6"></circle><path d="M12 12l4 4" stroke="#2f7d5b" stroke-width="1.6" stroke-linecap="round"></path></svg></span><span class="path">reviews/pr-&lt;n&gt;/spec.md</span><p>The spec a teammate's pull request actually implements, written in the same format so you can compare it with the ticket.</p></div>
+    </div>
   </div>
 </section>
 
-<footer>Source, skills and agent definitions: <a href="https://github.com/andresgoag/m8_workflow">github.com/andresgoag/m8_workflow</a></footer>
-</div>
+<section class="band" id="install" aria-labelledby="setup-heading">
+  <div class="band-inner">
+    <div class="install-panel">
+      <div class="prose">
+        <span class="eyebrow">Get started</span>
+        <h2 id="setup-heading">Install in two commands</h2>
+        <p>You need these on your machine:</p>
+        <ul>
+          <li>The <a href="https://cli.github.com/">gh CLI</a>, authenticated, for <code>github-pr-review</code></li>
+          <li>The Claude in Chrome extension, for the QA step of <code>implement-spec</code></li>
+          <li>Python and pytest; the tests the workflow writes assume them</li>
+        </ul>
+      </div>
+      <div class="cmd-stack">
+        <span class="label">From a terminal</span>
+        <div class="cmd"><span>claude plugin marketplace add andresgoag/m8_workflow</span><button class="copy" type="button">Copy</button></div>
+        <div class="cmd"><span>claude plugin install m8-workflow@m8-workflow</span><button class="copy" type="button">Copy</button></div>
+        <span class="label">Get updates</span>
+        <div class="cmd"><span>claude plugin marketplace update m8-workflow</span><button class="copy" type="button">Copy</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="band-inner">
+    <span>m8 workflow · a Claude Code plugin</span>
+    <a href="https://github.com/andresgoag/m8_workflow">github.com/andresgoag/m8_workflow</a>
+  </div>
+</footer>
 
 <script>
 const LANES = [
@@ -722,7 +803,7 @@ function renderSteps(stage) {
 function showStage(key) {
   currentStage = STAGES.find(stage => stage.key === key) || STAGES[0];
   tabList.querySelectorAll(".tab").forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.stage === currentStage.key)));
-  document.querySelectorAll(".chain .stage").forEach(button => button.setAttribute("aria-current", String(button.dataset.stage === currentStage.key)));
+  document.querySelectorAll(".chain .stage-link").forEach(button => button.setAttribute("aria-current", String(button.dataset.stage === currentStage.key)));
   document.getElementById("stage-title").textContent = currentStage.name;
   document.getElementById("stage-summary").textContent = currentStage.summary;
   document.getElementById("stage-command").textContent = currentStage.command;
@@ -754,7 +835,8 @@ STAGES.forEach((stage, index) => {
   tab.addEventListener("click", () => selectStage(stage.key, false));
   tabList.append(tab);
 });
-document.querySelectorAll(".chain .stage").forEach(button => button.addEventListener("click", () => selectStage(button.dataset.stage, true)));
+document.querySelectorAll(".stage-link").forEach(button => button.addEventListener("click", () => selectStage(button.dataset.stage, true)));
+document.querySelectorAll("[data-scroll]").forEach(button => button.addEventListener("click", () => document.getElementById(button.dataset.scroll).scrollIntoView({ behavior: "smooth", block: "start" })));
 document.getElementById("previous-step").addEventListener("click", () => highlightStep(Math.max(1, currentStep - 1)));
 document.getElementById("next-step").addEventListener("click", () => highlightStep(Math.min(currentStage.steps.length, currentStep + 1)));
 document.getElementById("all-steps").addEventListener("click", () => highlightStep(0));
