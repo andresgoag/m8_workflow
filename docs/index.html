@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>m8 workflow guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="How the m8-workflow Claude Code plugin takes a ticket from the client meeting to a reviewed pull request.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one reading column; the stage explorer breaks wider for its swimlane diagram, step list beside it on desktop, below on phones */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #15202b;
+  --muted: #586878;
+  --line: #d3dae2;
+  --lane: #e9edf2;
+  --accent: #2856c4;
+  --accent-soft: #e3eafa;
+  --gate: #a86400;
+  --gate-soft: #fbefdc;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e141b; --surface: #161f29; --ink: #e5ecf3; --muted: #93a3b4; --line: #2a3644; --lane: #131b24;
+    --accent: #85a6ff; --accent-soft: #1c2a47; --gate: #f2a641; --gate-soft: #33260f; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e141b; --surface: #161f29; --ink: #e5ecf3; --muted: #93a3b4; --line: #2a3644; --lane: #131b24;
+  --accent: #85a6ff; --accent-soft: #1c2a47; --gate: #f2a641; --gate-soft: #33260f; color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 4rem; }
+.prose { max-width: 68ch; display: grid; gap: 0.9rem; }
+.eyebrow { font: 600 0.72rem/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.lead { font-size: 1.12rem; color: var(--muted); }
+
+header.top { padding-top: 3.5rem; display: grid; gap: 1.2rem; }
+.install { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+
+.cmd {
+  display: inline-flex; align-items: center; gap: 0.6rem; max-width: 100%;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 0.4rem 0.4rem 0.4rem 0.8rem; font-family: var(--font-mono); font-size: 0.82rem;
+}
+.cmd span { overflow-x: auto; white-space: nowrap; min-width: 0; }
+.copy {
+  font: 500 0.75rem/1 var(--font-body); color: var(--muted); background: var(--lane);
+  border: 1px solid var(--line); border-radius: 6px; padding: 0.35rem 0.55rem; cursor: pointer; flex: none;
+}
+.copy:hover { color: var(--ink); }
+
+.pipeline { display: grid; gap: 1.4rem; }
+.chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.5rem; }
+.chain .artifact, .chain .stage, .chain .gate-chip {
+  display: grid; gap: 0.15rem; align-content: center; padding: 0.7rem 0.9rem; border-radius: 8px; min-width: 0;
+}
+.chain .artifact { background: var(--surface); border: 1px solid var(--line); }
+.chain .artifact b { font-weight: 600; font-size: 0.9rem; }
+.chain .artifact small { color: var(--muted); font-size: 0.78rem; }
+.chain .stage {
+  background: var(--ink); color: var(--bg); border: 0; cursor: pointer; text-align: left; font: inherit;
+}
+.chain .stage b { font-family: var(--font-display); font-size: 1rem; }
+.chain .stage small { font-family: var(--font-mono); font-size: 0.72rem; opacity: 0.75; }
+.chain .stage:hover, .chain .stage[aria-current="true"] { background: var(--accent); }
+.chain .gate-chip { border: 1.5px dashed var(--gate); color: var(--gate); background: var(--gate-soft); font-size: 0.78rem; font-weight: 600; }
+.chain .arrow { align-self: center; color: var(--muted); font-size: 1.1rem; }
+.chain .handoff { align-self: center; color: var(--muted); font-size: 0.78rem; font-style: italic; padding-inline: 0.3rem; }
+
+.explorer { display: grid; gap: 1.5rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; border-bottom: 1px solid var(--line); }
+.tab {
+  font: 600 0.95rem/1 var(--font-display); color: var(--muted); background: none; border: 0;
+  border-bottom: 2px solid transparent; padding: 0.8rem 0.9rem; margin-bottom: -1px; cursor: pointer;
+}
+.tab .tab-number { font-family: var(--font-mono); font-weight: 400; font-size: 0.75rem; margin-right: 0.35rem; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.stage-head { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+.stage-head .prose { gap: 0.7rem; }
+.facts { display: grid; gap: 0.5rem; margin: 0; }
+.facts div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.6rem; font-size: 0.9rem; }
+.facts dt { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; padding-top: 0.2rem; }
+.facts dd { margin: 0; }
+.facts .gate-text { color: var(--gate); }
+
+.board { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.2rem; align-items: start; }
+.diagram-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; display: grid; min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--line); font-size: 0.78rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.legend i { display: inline-block; width: 22px; height: 12px; border-radius: 3px; }
+.legend .k-skill { background: var(--ink); }
+.legend .k-agent { border: 1.5px solid var(--accent); background: var(--accent-soft); border-radius: 8px; }
+.legend .k-doc { border: 1px solid var(--muted); background: var(--surface); }
+.legend .k-gate { border: 1.5px dashed var(--gate); background: var(--gate-soft); }
+.diagram-scroll { overflow-x: auto; padding: 0.5rem; }
+.diagram-scroll svg { display: block; width: 100%; min-width: 760px; height: auto; }
+figure { margin: 0; }
+figcaption { padding: 0.7rem 1rem 0.9rem; border-top: 1px solid var(--line); font-size: 0.82rem; color: var(--muted); }
+
+svg .lane-band { fill: var(--lane); }
+svg .lane-label { fill: var(--muted); font: 600 10.5px var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; }
+svg .node rect, svg .node path { transition: opacity 0.2s; }
+svg .node .body { stroke-width: 1.2; }
+svg .node.skill .body { fill: var(--ink); stroke: var(--ink); }
+svg .node.skill text { fill: var(--bg); }
+svg .node.agent .body { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+svg .node.agent text { fill: var(--ink); }
+svg .node.doc .body { fill: var(--surface); stroke: var(--muted); }
+svg .node.doc .fold { fill: var(--lane); stroke: var(--muted); stroke-width: 1; }
+svg .node.doc text { fill: var(--ink); }
+svg .node.gate .body { fill: var(--gate-soft); stroke: var(--gate); stroke-width: 1.5; stroke-dasharray: 5 3; }
+svg .node.gate text { fill: var(--ink); }
+svg .node.span .body { fill: var(--surface); stroke: var(--line); stroke-dasharray: 2 3; }
+svg .node.span text { fill: var(--muted); }
+svg .node .label { font: 600 12px var(--font-body); }
+svg .node .sub { font: 400 10px var(--font-mono); opacity: 0.8; }
+svg .edge path { fill: none; stroke: var(--muted); stroke-width: 1.3; }
+svg .edge.feedback path { stroke-dasharray: 4 3; }
+svg .edge text { fill: var(--muted); font: 500 10.5px var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+svg .arrowhead { fill: var(--muted); }
+svg .arrowhead-active { fill: var(--accent); }
+svg.stepping .node, svg.stepping .edge { opacity: 0.18; }
+svg.stepping .node.span, svg.stepping .lane-band { opacity: 1; }
+svg.stepping .node.on, svg.stepping .edge.on { opacity: 1; }
+svg .edge.on path { stroke: var(--accent); stroke-width: 2; }
+svg .edge.on text { fill: var(--accent); font-weight: 600; }
+svg .node, svg .edge { transition: opacity 0.25s; }
+
+.steps { display: grid; gap: 0.75rem; }
+.step-controls { display: flex; gap: 0.4rem; align-items: center; }
+.step-controls button {
+  font: 500 0.82rem/1 var(--font-body); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem 0.75rem; cursor: pointer;
+}
+.step-controls button:disabled { opacity: 0.4; cursor: default; }
+.step-controls .position { margin-left: auto; font: 400 0.78rem var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.step-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.step-list button {
+  width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); gap: 0.2rem 0.6rem;
+  background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 0.6rem 0.7rem;
+}
+.step-list button:hover { background: var(--surface); border-color: var(--line); }
+.step-list button[aria-pressed="true"] { background: var(--surface); border-color: var(--accent); }
+.step-list .step-number {
+  grid-row: span 2; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center;
+  font: 600 0.75rem var(--font-mono); background: var(--lane); color: var(--muted);
+}
+.step-list button[aria-pressed="true"] .step-number { background: var(--accent); color: var(--surface); }
+.step-list .step-title { font-weight: 600; font-size: 0.9rem; }
+.step-list .step-detail { font-size: 0.84rem; color: var(--muted); display: none; }
+.step-list button[aria-pressed="true"] .step-detail { display: block; color: var(--ink); }
+
+.sample { display: grid; gap: 0.6rem; }
+.sample pre {
+  margin: 0; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 1rem 1.1rem; font: 400 0.8rem/1.65 var(--font-mono); color: var(--ink);
+}
+.sample pre .dim { color: var(--muted); }
+.sample pre .key { color: var(--accent); font-weight: 500; }
+
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
+th, td { text-align: left; padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+td.tick { text-align: center; color: var(--accent); font-weight: 700; }
+td.none { text-align: center; color: var(--line); }
+th.center { text-align: center; }
+
+.files { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+.file { display: grid; gap: 0.4rem; align-content: start; padding: 1rem 1.1rem; border-top: 2px solid var(--ink); }
+.file .path { font: 500 0.85rem var(--font-mono); overflow-wrap: anywhere; }
+.file p { font-size: 0.88rem; color: var(--muted); }
+
+.setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 2rem; }
+.setup ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.4rem; font-size: 0.92rem; }
+.setup .cmd-stack { display: grid; gap: 0.5rem; }
+footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 1.2rem; }
+
+@media (max-width: 900px) {
+  .board, .stage-head { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <span class="eyebrow">Claude Code plugin · m8-workflow</span>
+  <h1>From the client meeting to a reviewed pull request</h1>
+  <p class="lead prose">Four skills move one piece of work through four documents: client notes, a groomed ticket, a design spec and a feature branch. You approve each document before the next skill starts. Subagents with the team's engineering standards preloaded do the design, the code and the review.</p>
+  <div class="install">
+    <div class="cmd"><span>claude plugin marketplace add andresgoag/m8_workflow</span><button class="copy" type="button">Copy</button></div>
+    <div class="cmd"><span>claude plugin install m8-workflow@m8-workflow</span><button class="copy" type="button">Copy</button></div>
+  </div>
+</header>
+
+<section class="pipeline" aria-labelledby="pipeline-heading">
+  <div class="prose">
+    <span class="eyebrow">End to end</span>
+    <h2 id="pipeline-heading">What each stage takes in and hands on</h2>
+    <p>Each stage reads the document the previous stage produced. The dashed boxes are where you decide; nothing moves on without you. Select a stage to see how data moves inside it.</p>
+  </div>
+  <div class="chain" role="list">
+    <div class="artifact" role="listitem"><b>Client notes</b><small>from the meeting</small></div>
+    <span class="arrow" aria-hidden="true">→</span>
+    <button class="stage" type="button" data-stage="groom" role="listitem"><b>Groom</b><small>groom-ticket</small></button>
+    <span class="arrow" aria-hidden="true">→</span>
+    <div class="artifact" role="listitem"><b>Ticket</b><small>EARS acceptance criteria</small></div>
+    <div class="gate-chip" role="listitem">You approve</div>
+    <span class="arrow" aria-hidden="true">→</span>
+    <button class="stage" type="button" data-stage="design" role="listitem"><b>Design</b><small>design-spec</small></button>
+    <span class="arrow" aria-hidden="true">→</span>
+    <div class="artifact" role="listitem"><b>Spec</b><small class="mono">specs/&lt;slug&gt;/spec.md</small></div>
+    <div class="gate-chip" role="listitem">You approve</div>
+    <span class="arrow" aria-hidden="true">→</span>
+    <button class="stage" type="button" data-stage="implement" role="listitem"><b>Implement</b><small>implement-spec</small></button>
+    <span class="arrow" aria-hidden="true">→</span>
+    <div class="artifact" role="listitem"><b>Feature branch</b><small>tested, reviewed, QA'd</small></div>
+    <div class="gate-chip" role="listitem">You open the PR</div>
+    <span class="handoff">a teammate reviews</span>
+    <span class="arrow" aria-hidden="true">→</span>
+    <button class="stage" type="button" data-stage="review" role="listitem"><b>Review</b><small>github-pr-review</small></button>
+    <span class="arrow" aria-hidden="true">→</span>
+    <div class="artifact" role="listitem"><b>Findings</b><small class="mono">reviews/pr-&lt;n&gt;/spec.md</small></div>
+  </div>
+</section>
+
+<section class="explorer" id="explorer" aria-labelledby="explorer-heading">
+  <div class="prose">
+    <span class="eyebrow">Inside each stage</span>
+    <h2 id="explorer-heading">Who passes what to whom</h2>
+    <p>Each diagram has four lanes: you, the skill running in your session, the subagents it starts, and the repository. Step through to follow the data, or pick a step from the list.</p>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Stages"></div>
+  <div class="stage-head">
+    <div class="prose">
+      <h3 id="stage-title"></h3>
+      <p id="stage-summary"></p>
+      <div class="cmd"><span id="stage-command"></span><button class="copy" type="button">Copy</button></div>
+    </div>
+    <dl class="facts">
+      <div><dt>Input</dt><dd id="stage-input"></dd></div>
+      <div><dt>Output</dt><dd id="stage-output"></dd></div>
+      <div><dt>You decide</dt><dd id="stage-gate" class="gate-text"></dd></div>
+    </dl>
+  </div>
+  <div class="board">
+    <figure class="diagram-card">
+      <div class="legend" aria-hidden="true">
+        <span><i class="k-skill"></i>Skill in your session</span>
+        <span><i class="k-agent"></i>Subagent</span>
+        <span><i class="k-doc"></i>Document or code</span>
+        <span><i class="k-gate"></i>Your decision</span>
+        <span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"></line></svg>Findings sent back</span>
+      </div>
+      <div class="diagram-scroll"><svg id="diagram" role="img"></svg></div>
+      <figcaption id="diagram-caption"></figcaption>
+    </figure>
+    <div class="steps">
+      <div class="step-controls">
+        <button type="button" id="previous-step">← Back</button>
+        <button type="button" id="next-step">Next →</button>
+        <button type="button" id="all-steps">Show all</button>
+        <span class="position" id="step-position"></span>
+      </div>
+      <ol class="step-list" id="step-list"></ol>
+    </div>
+  </div>
+  <div class="sample">
+    <span class="eyebrow" id="sample-label"></span>
+    <pre id="sample"></pre>
+  </div>
+</section>
+
+<section aria-labelledby="agents-heading" style="display:grid;gap:1.4rem">
+  <div class="prose">
+    <span class="eyebrow">Standards</span>
+    <h2 id="agents-heading">Every subagent starts with the standards loaded</h2>
+    <p>The standards are skills listed in each agent's <code>skills:</code> frontmatter, so they are part of its instructions before it reads a line of your code. Read-only agents can't edit files; they only report.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Agent</th><th>Used by</th><th>Access</th>
+          <th class="center">software-design</th><th class="center">explicit-data-structures</th><th class="center">no-argument-mutation</th><th class="center">testing-standards</th><th class="center">coding-guidelines</th><th class="center">python-testing</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>designer</code></td><td>design-spec, github-pr-review</td><td>Writes specs</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="none">–</td></tr>
+        <tr><td><code>spec-checker</code></td><td>design-spec, implement-spec</td><td>Read-only</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="none">–</td></tr>
+        <tr><td><code>implementer</code></td><td>implement-spec</td><td>Writes code, commits</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td></tr>
+        <tr><td><code>standards-reviewer</code></td><td>implement-spec, github-pr-review</td><td>Read-only</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td></tr>
+        <tr><td><code>qa-tester</code></td><td>implement-spec</td><td>Runs the app, never edits code</td><td class="none">–</td><td class="none">–</td><td class="none">–</td><td class="none">–</td><td class="none">–</td><td class="none">–</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="files-heading" style="display:grid;gap:1.4rem">
+  <div class="prose">
+    <span class="eyebrow">Where the work lands</span>
+    <h2 id="files-heading">What the workflow leaves behind</h2>
+  </div>
+  <div class="files">
+    <div class="file"><span class="path">Ticket (in the chat)</span><p>Title, a user story summary and numbered EARS acceptance criteria with final copy inline. Paste it into your tracker.</p></div>
+    <div class="file"><span class="path">specs/&lt;slug&gt;/spec.md</span><p>Acceptance criteria, codebase context, solution summary, data model, value objects, modules, contracts, flows, behavior scenarios and DevOps.</p></div>
+    <div class="file"><span class="path">feature branch</span><p>Commits from the implementer, including every fix that came back from the as-built diff, the reviews, the test suite and QA.</p></div>
+    <div class="file"><span class="path">reviews/pr-&lt;n&gt;/spec.md</span><p>The spec a teammate's pull request actually implements, written in the same format so you can compare it with the ticket.</p></div>
+  </div>
+</section>
+
+<section class="setup" aria-labelledby="setup-heading">
+  <div class="prose">
+    <span class="eyebrow">Setup</span>
+    <h2 id="setup-heading">Install and requirements</h2>
+    <ul>
+      <li>The <a href="https://cli.github.com/">gh CLI</a>, authenticated, for <code>github-pr-review</code></li>
+      <li>The Claude in Chrome extension, for the QA step of <code>implement-spec</code></li>
+      <li>Python and pytest; the tests the workflow writes assume them</li>
+    </ul>
+  </div>
+  <div class="cmd-stack">
+    <span class="eyebrow">Inside a Claude Code session</span>
+    <div class="cmd"><span>/plugin marketplace add andresgoag/m8_workflow</span><button class="copy" type="button">Copy</button></div>
+    <div class="cmd"><span>/plugin install m8-workflow@m8-workflow</span><button class="copy" type="button">Copy</button></div>
+    <span class="eyebrow">Get updates</span>
+    <div class="cmd"><span>claude plugin marketplace update m8-workflow</span><button class="copy" type="button">Copy</button></div>
+  </div>
+</section>
+
+<footer>Source, skills and agent definitions: <a href="https://github.com/andresgoag/m8_workflow">github.com/andresgoag/m8_workflow</a></footer>
+</div>
+
+<script>
+const LANES = [
+  { key: "engineer", label: "You", y: 60 },
+  { key: "skill", label: "Skill", y: 160 },
+  { key: "agents", label: "Subagents", y: 260 },
+  { key: "repository", label: "Repository", y: 360 }
+];
+const LANE_HEIGHT = 100;
+const NODE_WIDTH = 124;
+const NODE_HEIGHT = 46;
+const DIAGRAM_HEIGHT = 420;
+const column = index => 170 + index * 150;
+const lane = key => LANES.find(entry => entry.key === key).y;
+
+const STAGES = [
+  {
+    key: "groom",
+    name: "Groom",
+    summary: "Run it live in the client meeting while stakeholders read along. It warns about conflicts with existing business rules first, reports what is already built, then fills the gaps and writes the ticket.",
+    command: "/m8-workflow:groom-ticket <client requirements>",
+    input: "Requirements gathered in the client meeting",
+    output: "A ticket with a title, a user story and nested EARS acceptance criteria",
+    gate: "Keep or adjust each requirement that conflicts with an existing business rule.",
+    caption: "The codebase is read twice: once for rules the requirements break, once for what is already built. Only the missing work reaches the ticket.",
+    width: 1160,
+    nodes: [
+      { id: "requirements", kind: "doc", lane: "engineer", column: 0, label: "Client notes", sub: "requirements" },
+      { id: "conflicts", kind: "agent", lane: "agents", column: 1, label: "Explore", sub: "rule conflicts" },
+      { id: "codebase", kind: "span", lane: "repository", from: 1, to: 3, label: "Codebase", sub: "validations, permissions, limits, state" },
+      { id: "warnings", kind: "skill", lane: "skill", column: 2, label: "Warn", sub: "one line per conflict" },
+      { id: "confirm", kind: "gate", lane: "engineer", column: 2, label: "Keep or adjust" },
+      { id: "status", kind: "agent", lane: "agents", column: 3, label: "Explore", sub: "already built?" },
+      { id: "report", kind: "skill", lane: "skill", column: 4, label: "Status", sub: "built / partial" },
+      { id: "augment", kind: "skill", lane: "skill", column: 5, label: "Augment", sub: "6 gap areas" },
+      { id: "ticket", kind: "doc", lane: "engineer", column: 6, label: "Ticket", sub: "EARS criteria" }
+    ],
+    edges: [
+      { step: 1, points: [[170, 83], [170, 260], [258, 260]], label: "requirements", at: [170, 200] },
+      { step: 1, points: [[320, 283], [320, 337]], label: "reads rules", at: [320, 312] },
+      { step: 1, points: [[350, 237], [350, 160], [408, 160]], label: "conflicts", at: [372, 200] },
+      { step: 2, points: [[470, 137], [470, 83]], label: "warnings", at: [470, 112] },
+      { step: 2, feedback: true, points: [[408, 50], [290, 50], [290, 237]], label: "adjusted", at: [290, 110] },
+      { step: 2, points: [[532, 60], [620, 60], [620, 237]], label: "confirmed", at: [620, 112] },
+      { step: 3, points: [[620, 283], [620, 337]], label: "reads code", at: [620, 312] },
+      { step: 3, points: [[682, 260], [770, 260], [770, 183]], label: "built / partial", at: [770, 220] },
+      { step: 4, points: [[832, 160], [858, 160]], label: "" },
+      { step: 4, points: [[982, 160], [1070, 160], [1070, 83]], label: "EARS criteria", at: [1070, 120] }
+    ],
+    steps: [
+      { title: "Find business rule conflicts", detail: "An Explore agent searches the codebase for every existing rule a requirement contradicts, overrides or silently changes: validations, permissions, limits, state transitions, calculations, notifications and integrations. It describes each rule in business language." },
+      { title: "Confirm the requirements", detail: "The skill writes one numbered sentence per conflict, without proposing a fix, and stops. You keep or adjust each one. Adjusted requirements go through the conflict check again until you confirm." },
+      { title: "Check what already exists", detail: "A second Explore pass reports which confirmed requirements are already implemented or partly implemented, and what is missing from the partial ones. The skill does not wait here." },
+      { title: "Augment and write the ticket", detail: "Built work is dropped. The rest is augmented for ambiguities, error handling, UX, edge cases, security and copy. Every addition becomes an acceptance criterion nested under the requirement it refines, with the final copy inline." }
+    ],
+    sampleLabel: "Output · a ticket's acceptance criteria",
+    sample: `<span class="key"># Enable Microsoft background sync</span>
+
+As a user, I want Microsoft sync to run in the background so that
+clients stay synced without me clicking a button.
+
+<span class="key">## Acceptance criteria</span>
+
+3. <span class="key">When</span> the task/clients-background-sync task runs, the system shall
+   queue one MicrosoftBackgroundSync task for each included client.
+   1. <span class="key">Where</span> microsoft_background_sync_enabled is false for a client,
+      the system shall not include the client in the daily sync.
+   3. <span class="key">While</span> a sync is in progress for a client, when the task runs,
+      the system shall not queue another sync for that client.
+   4. <span class="key">If</span> a sync fails for one client, <span class="key">then</span> the system shall
+      continue processing the remaining clients.
+<span class="dim">   ...</span>`
+  },
+  {
+    key: "design",
+    name: "Design",
+    summary: "A designer subagent decides data, module boundaries, contracts and data flow, and writes them as a spec. A read-only checker validates the spec against the codebase and the standards. The skill itself never writes the spec.",
+    command: "/m8-workflow:design-spec <ticket>",
+    input: "The groomed ticket and its acceptance criteria",
+    output: "specs/<slug>/spec.md",
+    gate: "Answer the business questions the criteria leave open, then accept the spec or send feedback.",
+    caption: "The designer keeps its context for the whole stage, so your answers, the checker's findings and your feedback all go back to the same agent.",
+    width: 1160,
+    nodes: [
+      { id: "ticket", kind: "doc", lane: "engineer", column: 0, label: "Groomed ticket", sub: "acceptance criteria" },
+      { id: "explore", kind: "agent", lane: "agents", column: 1, label: "Explore", sub: "models, services" },
+      { id: "codebase", kind: "span", lane: "repository", from: 1, to: 2, label: "Codebase", sub: "conventions, CI, Docker" },
+      { id: "questions", kind: "skill", lane: "skill", column: 2, label: "Open behavior?", sub: "business questions" },
+      { id: "answer", kind: "gate", lane: "engineer", column: 2, label: "Answer questions" },
+      { id: "designer", kind: "agent", lane: "agents", column: 3, label: "designer", sub: "standards loaded" },
+      { id: "spec", kind: "doc", lane: "repository", column: 4, label: "spec.md", sub: "specs/<slug>/" },
+      { id: "checker", kind: "agent", lane: "agents", column: 5, label: "spec-checker", sub: "read-only" },
+      { id: "accept", kind: "gate", lane: "engineer", column: 6, label: "Accept spec" }
+    ],
+    edges: [
+      { step: 1, points: [[170, 83], [170, 260], [258, 260]], label: "acceptance criteria", at: [170, 200] },
+      { step: 1, points: [[320, 283], [320, 337]], label: "reads", at: [320, 312] },
+      { step: 2, points: [[320, 237], [320, 160], [408, 160]], label: "undefined behavior", at: [320, 200] },
+      { step: 2, points: [[470, 137], [470, 83]], label: "questions", at: [470, 112] },
+      { step: 2, points: [[532, 60], [620, 60], [620, 237]], label: "answers", at: [620, 112] },
+      { step: 3, points: [[382, 260], [558, 260]], label: "findings", at: [470, 260] },
+      { step: 3, points: [[620, 283], [620, 360], [708, 360]], label: "writes", at: [655, 360] },
+      { step: 3, feedback: true, points: [[590, 237], [590, 172], [532, 172]], label: "open questions", at: [560, 200] },
+      { step: 4, points: [[832, 360], [920, 360], [920, 283]], label: "reads", at: [920, 320] },
+      { step: 4, feedback: true, points: [[858, 260], [682, 260]], label: "findings", at: [770, 260] },
+      { step: 5, points: [[770, 337], [770, 60], [1008, 60]], label: "spec path", at: [890, 60] },
+      { step: 5, feedback: true, points: [[1070, 83], [1070, 212], [660, 212], [660, 237]], label: "feedback", at: [990, 212] }
+    ],
+    steps: [
+      { title: "Explore the codebase", detail: "Explore returns the models, fields and relationships the criteria touch, the views, jobs, services and components to reuse, the conventions in use, and the dependency manifests, Docker, CI and deploy configuration, each with path and line." },
+      { title: "Resolve business questions", detail: "When the criteria leave business behavior undefined (what the user sees, which records a rule applies to, a business edge case), the skill asks you and waits for the answers." },
+      { title: "Write the spec", detail: "The designer writes specs/<slug>/spec.md phase by phase: data model, modules and boundaries, contracts and flows, behavior scenarios, DevOps. New modules are checked against existing code first. Any open question comes back to you." },
+      { title: "Check consistency", detail: "A fresh spec-checker reports criteria without a scenario, undefined types, modules missing from flows, business logic in views or jobs, duplicated implementations, standards violations and a summary that contradicts the details. The designer fixes each one." },
+      { title: "Accept the spec", detail: "You get the spec path and nothing else. Your feedback goes to the designer; the checker runs again when the change affects other items. Repeat until you accept." }
+    ],
+    sampleLabel: "Output · the sections of spec.md",
+    sample: `<span class="key"># Enable Microsoft background sync</span>
+
+<span class="key">### Acceptance criteria</span>     <span class="dim">the ticket, verbatim</span>
+<span class="key">### Codebase context</span>        <span class="dim">what Explore found, with path:line</span>
+<span class="key">### Solution summary</span>        <span class="dim">written last, from the sections below</span>
+<span class="key">### Data model</span>              <span class="dim">entities, migrations, backfills</span>
+<span class="key">### Value objects</span>           <span class="dim">typed structures the interfaces use</span>
+<span class="key">### Modules</span>                 <span class="dim">New / Changed / Reused, with errors raised</span>
+<span class="key">### Contracts</span>               <span class="dim">endpoints, jobs, events, error shape</span>
+<span class="key">### Flows</span>                   <span class="dim">one per process, e.g. F1 Activate a Pending client</span>
+<span class="key">### Behavior scenarios</span>      <span class="dim">one per criterion, failure and edge case</span>
+<span class="key">### DevOps</span>                  <span class="dim">dependencies, compose, CI/CD, deploy order</span>`
+  },
+  {
+    key: "implement",
+    name: "Implement",
+    summary: "An implementer subagent builds the approved spec on a feature branch. Then four kinds of checks run in order, and every finding goes back to the same implementer to fix and commit. The skill never edits code itself.",
+    command: "/m8-workflow:implement-spec specs/<slug>/spec.md",
+    input: "The approved spec",
+    output: "A feature branch that is tested, reviewed and QA'd, plus a results report",
+    gate: "Accept or reject deviations from the spec, resolve test failures the change caused, then open the pull request.",
+    caption: "All findings, from the as-built diff, the reviews, the test suite and QA, travel back along one path to the implementer, which fixes them, re-runs its tests and commits to the same branch.",
+    width: 1160,
+    nodes: [
+      { id: "command", kind: "gate", lane: "engineer", column: 0, label: "Run the skill", sub: "spec approved" },
+      { id: "spec", kind: "doc", lane: "repository", column: 0, label: "spec.md", sub: "approved" },
+      { id: "implementer", kind: "agent", lane: "agents", column: 1, label: "implementer", sub: "standards loaded" },
+      { id: "branch", kind: "doc", lane: "repository", column: 2, label: "Feature branch", sub: "commits" },
+      { id: "checker", kind: "agent", lane: "agents", column: 3, label: "spec-checker", sub: "as-built diff" },
+      { id: "reviews", kind: "skill", lane: "skill", column: 4, label: "Code + security", sub: "review skills" },
+      { id: "standards", kind: "agent", lane: "agents", column: 4, label: "standards-", sub: "reviewer" },
+      { id: "tests", kind: "skill", lane: "skill", column: 5, label: "Full test suite", sub: "vs. base commit" },
+      { id: "qa", kind: "agent", lane: "agents", column: 6, label: "qa-tester", sub: "tries to break it" },
+      { id: "app", kind: "doc", lane: "repository", column: 6, label: "Running app", sub: "local environment" },
+      { id: "results", kind: "gate", lane: "engineer", column: 6, label: "Results", sub: "open the PR?" }
+    ],
+    edges: [
+      { step: 1, points: [[170, 83], [170, 337]], label: "spec path", at: [170, 125] },
+      { step: 1, points: [[232, 360], [320, 360], [320, 283]], label: "reads", at: [270, 360] },
+      { step: 1, points: [[382, 260], [470, 260], [470, 337]], label: "commits", at: [470, 300] },
+      { step: 2, points: [[532, 360], [620, 360], [620, 283]], label: "diff", at: [620, 322] },
+      { step: 2, feedback: true, points: [[620, 237], [620, 212], [320, 212], [320, 237]], label: "differences", at: [560, 212] },
+      { step: 3, points: [[532, 368], [770, 368], [770, 283]], label: "commit range", at: [700, 368] },
+      { step: 3, points: [[532, 376], [845, 376], [845, 160], [832, 160]], label: "branch", at: [845, 320] },
+      { step: 3, feedback: true, points: [[750, 183], [750, 212], [320, 212], [320, 237]], label: "findings", at: [720, 212] },
+      { step: 3, feedback: true, points: [[790, 237], [790, 212], [320, 212], [320, 237]], label: "", at: [790, 212] },
+      { step: 4, feedback: true, points: [[920, 183], [920, 212], [320, 212], [320, 237]], label: "failures", at: [920, 200] },
+      { step: 5, points: [[1070, 283], [1070, 337]], label: "exercises", at: [1070, 312] },
+      { step: 5, feedback: true, points: [[1008, 260], [990, 260], [990, 212], [320, 212], [320, 237]], label: "QA findings", at: [990, 240] },
+      { step: 6, points: [[1070, 237], [1070, 83]], label: "report", at: [1070, 120] }
+    ],
+    steps: [
+      { title: "Implement", detail: "If you are on the default branch, the skill creates a feature branch. The implementer reads the whole spec, implements and tests every item including its errors and edge cases, and commits." },
+      { title: "Diff the code against the spec", detail: "A fresh spec-checker lists each place the code differs from the spec's design, with path:line. The implementer makes the code match, or rejects a difference only when following the spec is impossible or would cause a defect. Rejections become deviations in the report." },
+      { title: "Review", detail: "Three reviews run on the branch: code-review at high effort (report only), security-review, and a standards-reviewer over base...head. The implementer fixes each finding or declines it with a reason." },
+      { title: "Run the full test suite", detail: "Each failing test is checked against the base commit. Failures that also happen there are pre-existing. Failures from this change are fixed when the cause is clear; the rest are left for you to decide." },
+      { title: "Internal QA", detail: "The skill finds the app URL, credentials and test data in the repository and starts the environment. The qa-tester exercises every behavior scenario through the browser, HTTP or job triggers, then tries inputs the spec didn't anticipate. Findings that contradict the spec are fixed and the tests run again." },
+      { title: "Report", detail: "You get the deviations (with an offer to update spec.md), declined findings, the QA outcome, failing tests to resolve and pre-existing failures. Then the skill offers to open the pull request." }
+    ],
+    sampleLabel: "Output · the results report",
+    sample: `<span class="key">Deviations</span>
+  F2 retry schedule · implemented 1, 5, 25 min with jitter
+  reason: provider rejects bursts at exact minute boundaries   <span class="dim">→ update spec.md?</span>
+
+<span class="key">Declined review findings</span>   None
+
+<span class="key">Internal QA</span>
+  outside the spec: double-clicking "Enable sync" queues two tasks
+  steps · expected one task · actual two
+
+<span class="key">Failing tests caused by the change</span>   None
+<span class="key">Pre-existing failing tests</span>
+  tests/billing/test_invoices.py::test_rounding_on_leap_day
+
+<span class="dim">Open a pull request, or iterate on anything above?</span>`
+  },
+  {
+    key: "review",
+    name: "Review",
+    summary: "Point it at a teammate's pull request. The designer agent reverse-engineers what the diff implements into a spec, then three reviews run. The pull request is never checked out in your working tree.",
+    command: "/m8-workflow:github-pr-review <pr-url> [ticket]",
+    input: "A pull request URL and, optionally, its ticket",
+    output: "reviews/pr-<n>/spec.md and findings grouped by severity",
+    gate: "Decide which findings to post on the pull request. The skill never posts or fixes anything.",
+    caption: "Everything works from the fetched commit range base...head. Security review gets a temporary worktree at the head commit, which is removed afterwards.",
+    width: 1010,
+    nodes: [
+      { id: "pull-request", kind: "gate", lane: "engineer", column: 0, label: "Pull request", sub: "+ optional ticket" },
+      { id: "range", kind: "doc", lane: "repository", column: 1, label: "base...head", sub: "fetched, no checkout" },
+      { id: "designer", kind: "agent", lane: "agents", column: 2, label: "designer", sub: "spec from a diff" },
+      { id: "review-spec", kind: "doc", lane: "repository", column: 3, label: "spec.md", sub: "reviews/pr-<n>/" },
+      { id: "code-review", kind: "skill", lane: "skill", column: 3, label: "/code-review", sub: "high, all findings" },
+      { id: "security", kind: "skill", lane: "skill", column: 4, label: "/security-review", sub: "in a worktree" },
+      { id: "standards", kind: "agent", lane: "agents", column: 4, label: "standards-", sub: "reviewer" },
+      { id: "findings", kind: "doc", lane: "engineer", column: 5, label: "Findings", sub: "by severity" }
+    ],
+    edges: [
+      { step: 1, points: [[170, 83], [170, 360], [258, 360]], label: "PR number", at: [170, 200] },
+      { step: 2, points: [[320, 337], [320, 260], [408, 260]], label: "commit range", at: [320, 300] },
+      { step: 2, points: [[470, 283], [470, 360], [558, 360]], label: "writes", at: [510, 360] },
+      { step: 3, points: [[232, 60], [540, 60], [540, 160], [558, 160]], label: "PR number", at: [400, 60] },
+      { step: 3, points: [[320, 383], [320, 400], [770, 400], [770, 283]], label: "commit range", at: [690, 400] },
+      { step: 3, points: [[320, 383], [320, 400], [845, 400], [845, 160], [832, 160]], label: "head commit", at: [845, 320] },
+      { step: 4, points: [[620, 137], [620, 60], [858, 60]], label: "findings", at: [700, 60] },
+      { step: 4, points: [[770, 137], [770, 60]], label: "" },
+      { step: 4, points: [[832, 260], [920, 260], [920, 83]], label: "violations", at: [920, 200] },
+      { step: 4, points: [[682, 360], [920, 360], [920, 260]], label: "spec path", at: [800, 360] }
+    ],
+    steps: [
+      { title: "Fetch without checking out", detail: "The skill fetches the pull request's base branch and head commit. The commit range base...head is all the later steps need; your working tree stays as it is." },
+      { title: "Reverse-engineer the spec", detail: "The designer, in spec-from-a-diff mode, documents the design as the code implements it in reviews/pr-<n>/spec.md, marking items New, Changed or Reused. With a ticket, it goes in verbatim under Acceptance criteria." },
+      { title: "Run three reviews", detail: "/code-review high --max-findings all on the pull request (never with --fix, --comment or --post), /security-review in a temporary worktree at the head commit, and a fresh standards-reviewer over the commit range." },
+      { title: "Report", detail: "You get the spec path and the merged findings without duplicates, grouped by severity with path:line. Simpler or better alternatives come last, in their own group." }
+    ],
+    sampleLabel: "Output · the review report",
+    sample: `<span class="key">Spec</span>  reviews/pr-128/spec.md
+
+<span class="key">Important</span>
+  sync/tasks.py:84    retries also run on HTTP 400, which never succeeds
+<span class="key">Standards</span>
+  sync/service.py:41  explicit-data-structures: returns (client, token, expiry)
+                      as a tuple; return a SyncCredentials dataclass
+<span class="key">Simpler alternatives</span>
+  sync/queue.py:22    a per-client lock is reimplemented with a cache key;
+                      the queue's unique-task option already prevents doubles`
+  }
+];
+
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const diagram = document.getElementById("diagram");
+const stepList = document.getElementById("step-list");
+const tabList = document.querySelector(".tabs");
+let currentStage = STAGES[0];
+let currentStep = 0;
+
+function svgElement(name, attributes, text) {
+  const element = document.createElementNS(SVG_NAMESPACE, name);
+  Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function nodeBox(node) {
+  const centerY = lane(node.lane);
+  if (node.kind === "span") {
+    const left = column(node.from) - NODE_WIDTH / 2;
+    const right = column(node.to) + NODE_WIDTH / 2;
+    return { x: left, y: centerY - NODE_HEIGHT / 2 + 1, width: right - left, height: NODE_HEIGHT, centerX: (left + right) / 2, centerY };
+  }
+  const centerX = column(node.column);
+  return { x: centerX - NODE_WIDTH / 2, y: centerY - NODE_HEIGHT / 2, width: NODE_WIDTH, height: NODE_HEIGHT, centerX, centerY };
+}
+
+function drawNode(node) {
+  const box = nodeBox(node);
+  const group = svgElement("g", { class: `node ${node.kind}`, "data-id": node.id });
+  const radius = node.kind === "agent" ? 18 : node.kind === "skill" ? 5 : 3;
+  group.append(svgElement("rect", { class: "body", x: box.x, y: box.y, width: box.width, height: box.height, rx: radius }));
+  if (node.kind === "doc") {
+    const foldX = box.x + box.width - 12;
+    group.append(svgElement("path", { class: "fold", d: `M${foldX} ${box.y} L${box.x + box.width} ${box.y + 12} L${foldX} ${box.y + 12} Z` }));
+  }
+  const labelY = node.sub ? box.centerY - 3 : box.centerY + 4;
+  group.append(svgElement("text", { class: "label", x: box.centerX, y: labelY, "text-anchor": "middle" }, node.label));
+  if (node.sub) group.append(svgElement("text", { class: "sub", x: box.centerX, y: box.centerY + 12, "text-anchor": "middle" }, node.sub));
+  return group;
+}
+
+function nodesTouchedByStep(stage, step) {
+  const touched = new Set();
+  stage.edges.filter(edge => edge.step === step).forEach(edge => {
+    [edge.points[0], edge.points[edge.points.length - 1]].forEach(([x, y]) => {
+      stage.nodes.forEach(node => {
+        const box = nodeBox(node);
+        if (x >= box.x - 1 && x <= box.x + box.width + 1 && y >= box.y - 1 && y <= box.y + box.height + 1) touched.add(node.id);
+      });
+    });
+  });
+  return touched;
+}
+
+function drawEdge(edge) {
+  const group = svgElement("g", { class: `edge${edge.feedback ? " feedback" : ""}`, "data-step": edge.step });
+  const path = edge.points.map(([x, y], position) => `${position === 0 ? "M" : "L"}${x} ${y}`).join(" ");
+  group.append(svgElement("path", { d: path, "marker-end": "url(#arrow)" }));
+  if (edge.label) {
+    const [labelX, labelY] = edge.at;
+    group.append(svgElement("text", { x: labelX, y: labelY + 3.5, "text-anchor": "middle" }, edge.label));
+  }
+  return group;
+}
+
+function drawDiagram(stage) {
+  diagram.replaceChildren();
+  diagram.setAttribute("viewBox", `0 0 ${stage.width} ${DIAGRAM_HEIGHT}`);
+  diagram.setAttribute("aria-label", `${stage.name} stage data flow. ${stage.caption}`);
+  const definitions = svgElement("defs", {});
+  const marker = svgElement("marker", { id: "arrow", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse", markerUnits: "userSpaceOnUse" });
+  marker.append(svgElement("path", { d: "M0 1 L10 5 L0 9 Z", class: "arrowhead", fill: "currentColor" }));
+  definitions.append(marker);
+  diagram.append(definitions);
+  LANES.forEach((entry, index) => {
+    const top = entry.y - LANE_HEIGHT / 2 + 2;
+    if (index % 2 === 0) diagram.append(svgElement("rect", { class: "lane-band", x: 0, y: top, width: stage.width, height: LANE_HEIGHT - 4, rx: 6 }));
+    diagram.append(svgElement("text", { class: "lane-label", x: 14, y: entry.y + 4 }, entry.label));
+  });
+  stage.edges.forEach(edge => diagram.append(drawEdge(edge)));
+  stage.nodes.forEach(node => diagram.append(drawNode(node)));
+}
+
+function highlightStep(step) {
+  currentStep = step;
+  const stepping = step > 0;
+  diagram.classList.toggle("stepping", stepping);
+  const touched = stepping ? nodesTouchedByStep(currentStage, step) : new Set();
+  diagram.querySelectorAll(".edge").forEach(edge => edge.classList.toggle("on", stepping && Number(edge.dataset.step) === step));
+  diagram.querySelectorAll(".node").forEach(node => node.classList.toggle("on", touched.has(node.dataset.id)));
+  stepList.querySelectorAll("button").forEach((button, index) => button.setAttribute("aria-pressed", String(index + 1 === step)));
+  const total = currentStage.steps.length;
+  document.getElementById("step-position").textContent = stepping ? `step ${step} of ${total}` : `${total} steps`;
+  document.getElementById("previous-step").disabled = step <= 1;
+  document.getElementById("next-step").disabled = step >= total;
+  document.getElementById("all-steps").disabled = !stepping;
+}
+
+function renderSteps(stage) {
+  stepList.replaceChildren();
+  stage.steps.forEach((step, index) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.innerHTML = `<span class="step-number">${index + 1}</span><span class="step-title"></span><span class="step-detail"></span>`;
+    button.querySelector(".step-title").textContent = step.title;
+    button.querySelector(".step-detail").textContent = step.detail;
+    button.addEventListener("click", () => highlightStep(currentStep === index + 1 ? 0 : index + 1));
+    item.append(button);
+    stepList.append(item);
+  });
+}
+
+function showStage(key) {
+  currentStage = STAGES.find(stage => stage.key === key) || STAGES[0];
+  tabList.querySelectorAll(".tab").forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.stage === currentStage.key)));
+  document.querySelectorAll(".chain .stage").forEach(button => button.setAttribute("aria-current", String(button.dataset.stage === currentStage.key)));
+  document.getElementById("stage-title").textContent = currentStage.name;
+  document.getElementById("stage-summary").textContent = currentStage.summary;
+  document.getElementById("stage-command").textContent = currentStage.command;
+  document.getElementById("stage-input").textContent = currentStage.input;
+  document.getElementById("stage-output").textContent = currentStage.output;
+  document.getElementById("stage-gate").textContent = currentStage.gate;
+  document.getElementById("diagram-caption").textContent = currentStage.caption;
+  document.getElementById("sample-label").textContent = currentStage.sampleLabel;
+  document.getElementById("sample").innerHTML = currentStage.sample;
+  drawDiagram(currentStage);
+  renderSteps(currentStage);
+  highlightStep(1);
+}
+
+function selectStage(key, scroll) {
+  if (location.hash !== `#${key}`) history.replaceState(null, "", `#${key}`);
+  showStage(key);
+  if (scroll) document.getElementById("explorer").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+STAGES.forEach((stage, index) => {
+  const tab = document.createElement("button");
+  tab.type = "button";
+  tab.className = "tab";
+  tab.setAttribute("role", "tab");
+  tab.dataset.stage = stage.key;
+  tab.innerHTML = `<span class="tab-number">${index + 1}</span>`;
+  tab.append(stage.name);
+  tab.addEventListener("click", () => selectStage(stage.key, false));
+  tabList.append(tab);
+});
+document.querySelectorAll(".chain .stage").forEach(button => button.addEventListener("click", () => selectStage(button.dataset.stage, true)));
+document.getElementById("previous-step").addEventListener("click", () => highlightStep(Math.max(1, currentStep - 1)));
+document.getElementById("next-step").addEventListener("click", () => highlightStep(Math.min(currentStage.steps.length, currentStep + 1)));
+document.getElementById("all-steps").addEventListener("click", () => highlightStep(0));
+document.addEventListener("click", event => {
+  const button = event.target.closest(".copy");
+  if (!button) return;
+  const text = button.previousElementSibling.textContent;
+  const confirmCopied = () => { button.textContent = "Copied"; setTimeout(() => { button.textContent = "Copy"; }, 1500); };
+  const selectFallback = () => { const range = document.createRange(); range.selectNodeContents(button.previousElementSibling); const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(confirmCopied, selectFallback);
+  else selectFallback();
+});
+const stageFromHash = () => location.hash.replace("#", "");
+window.addEventListener("hashchange", () => showStage(stageFromHash()));
+showStage(stageFromHash());
+</script>
+</body>
+</html>

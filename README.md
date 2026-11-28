@@ -2,6 +2,8 @@
 
 A Claude Code plugin that takes a ticket from the client meeting to a reviewed pull request. Each stage is a skill, and the engineer approves its output before the next stage starts. Design, implementation and review are done by subagents that have the team's engineering standards preloaded, so every spec, line of code and review follows the same conventions.
 
+**[Read the interactive guide](https://andresgoag.github.io/m8_workflow/)** for an end-to-end walkthrough with step-by-step data-flow diagrams of each stage.
+
 ## Install
 
 From a terminal:
@@ -27,6 +29,8 @@ To get updates, run `claude plugin marketplace update m8-workflow`.
 - The tests the workflow writes assume Python and pytest
 
 ## Workflow
+
+The [interactive guide](https://andresgoag.github.io/m8_workflow/) diagrams how data moves between you, the skill, its subagents and the repository in each stage.
 
 | Stage | Command | Input | Output |
 | --- | --- | --- | --- |
@@ -75,4 +79,4 @@ done
 
 ## Contributing
 
-Edit a skill or agent, bump `version` in `.claude-plugin/plugin.json`, and open a pull request. Run `claude plugin validate .` before pushing.
+Edit a skill or agent, bump `version` in `.claude-plugin/plugin.json`, and open a pull request. Run `claude plugin validate .` before pushing. The guide is a single static page at `docs/index.html`, published by GitHub Pages from the `docs/` folder of `main`; update it when a skill's steps change.
