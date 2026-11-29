@@ -74,7 +74,6 @@ code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
   color: var(--accent-deep); background: var(--accent-soft); border-radius: 999px; padding: 0.35rem 0.8rem;
 }
 .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.hero .lead { font-size: 1.15rem; color: var(--muted); max-width: 36rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.7rem; }
 .button {
   font: 600 0.95rem var(--font-body); border-radius: 10px; padding: 0.8rem 1.25rem; cursor: pointer;
@@ -239,15 +238,6 @@ svg .node, svg .edge { transition: opacity 0.25s; }
 .sample pre .dim { color: var(--muted); }
 .sample pre .key { color: var(--accent); font-weight: 500; }
 
-.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
-table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-th, td { text-align: left; padding: 0.85rem 1rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-tr:last-child td { border-bottom: 0; }
-th { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--lane); }
-td.tick { text-align: center; color: var(--accent); }
-td.none { text-align: center; color: var(--line); }
-th.center { text-align: center; }
-
 .files { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.1rem; }
 .file { display: grid; gap: 0.6rem; align-content: start; padding: 1.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .file-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-soft); display: grid; place-items: center; }
@@ -295,7 +285,6 @@ footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-betw
       <button type="button" data-scroll="install">Install</button>
       <button type="button" data-scroll="pipeline">How it works</button>
       <button type="button" data-scroll="explorer">Stages</button>
-      <button type="button" data-scroll="standards">Standards</button>
       <a href="https://github.com/andresgoag/m8_workflow">GitHub</a>
     </div>
   </div>
@@ -306,7 +295,6 @@ footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-betw
     <div class="hero-copy">
       <span class="pill">Claude Code plugin</span>
       <h1>From the client meeting to a reviewed pull request</h1>
-      <p class="lead">Four skills move one piece of work through four documents. You approve each one before the next stage starts, and subagents with your team's engineering standards loaded do the design, the code and the review.</p>
       <div class="actions">
         <button class="button" type="button" data-scroll="explorer">See how it works</button>
         <button class="button secondary" type="button" data-scroll="install">Install the plugin</button>
@@ -463,34 +451,7 @@ footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-betw
   </div>
 </section>
 
-<section class="band" id="standards" aria-labelledby="agents-heading">
-  <div class="band-inner">
-    <div class="section-head">
-      <span class="eyebrow">Standards</span>
-      <h2 id="agents-heading">Every subagent starts with the standards loaded</h2>
-      <p>The standards are skills listed in each agent's <code>skills:</code> frontmatter, so they are part of its instructions before it reads a line of your code. Read-only agents can't edit files; they only report.</p>
-    </div>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Agent</th><th>Used by</th><th>Access</th>
-            <th class="center">software-design</th><th class="center">explicit-data-structures</th><th class="center">no-argument-mutation</th><th class="center">testing-standards</th><th class="center">coding-guidelines</th><th class="center">python-testing</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td><code>designer</code></td><td>design-spec, github-pr-review</td><td>Writes specs</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="none">–</td></tr>
-          <tr><td><code>spec-checker</code></td><td>design-spec, implement-spec</td><td>Read-only</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="none">–</td></tr>
-          <tr><td><code>implementer</code></td><td>implement-spec</td><td>Writes code, commits</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td></tr>
-          <tr><td><code>standards-reviewer</code></td><td>implement-spec, github-pr-review</td><td>Read-only</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td><td class="tick">●</td></tr>
-          <tr><td><code>qa-tester</code></td><td>implement-spec</td><td>Runs the app, never edits code</td><td class="none">–</td><td class="none">–</td><td class="none">–</td><td class="none">–</td><td class="none">–</td><td class="none">–</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section class="band tinted" aria-labelledby="files-heading">
+<section class="band" aria-labelledby="files-heading">
   <div class="band-inner">
     <div class="section-head">
       <span class="eyebrow">Where the work lands</span>
