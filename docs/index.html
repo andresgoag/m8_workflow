@@ -108,20 +108,38 @@ code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
 }
 .copy:hover { background: var(--accent); color: #ffffff; }
 
-.chain-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 1.6rem; }
-.chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.55rem; }
-.chain .artifact, .chain .stage, .chain .gate-chip { display: grid; gap: 0.15rem; align-content: center; padding: 0.75rem 1rem; border-radius: 12px; min-width: 0; }
-.chain .artifact { background: var(--lane); }
-.chain .artifact b { font-weight: 600; font-size: 0.9rem; }
-.chain .artifact small { color: var(--muted); font-size: 0.78rem; }
-.chain .stage { background: var(--accent); color: #ffffff; border: 0; cursor: pointer; text-align: left; font: inherit; }
-.chain .stage b { font-family: var(--font-display); font-size: 1rem; }
-.chain .stage small { font-family: var(--font-mono); font-size: 0.72rem; opacity: 0.85; }
-.chain .stage:hover, .chain .stage[aria-current="true"] { background: var(--accent-deep); }
-.chain .gate-chip { border: 1.5px dashed var(--gate); color: var(--gate); background: var(--gate-soft); font-size: 0.78rem; font-weight: 600; }
-.chain .arrow { align-self: center; color: var(--accent); font-size: 1.1rem; }
-.chain .handoff { align-self: center; color: var(--muted); font-size: 0.8rem; font-style: italic; padding-inline: 0.3rem; }
-
+.legs { display: grid; grid-template-columns: minmax(0, 1fr) 2.2rem minmax(0, 1fr) 2.2rem minmax(0, 1fr) 2.2rem minmax(0, 1fr); align-items: stretch; }
+.leg {
+  display: grid; grid-template-rows: auto auto 1fr auto; gap: 0.9rem; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 1.3rem 1.2rem 1.1rem; box-shadow: var(--shadow);
+  transition: border-color 0.2s, transform 0.2s;
+}
+.leg:hover { border-color: var(--accent); transform: translateY(-2px); }
+.leg[aria-current="true"] { border-color: var(--accent); }
+.leg-head { display: flex; align-items: center; gap: 0.7rem; }
+.leg-number { width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #ffffff; font: 700 0.95rem var(--font-display); flex: none; }
+.leg-name { display: grid; }
+.leg-name b { font: 700 1.15rem var(--font-display); }
+.leg-name small { font: 400 0.74rem var(--font-mono); color: var(--muted); }
+.leg-io { display: grid; gap: 0.55rem; align-content: start; }
+.io-row { display: grid; gap: 0.3rem; }
+.io-label { font: 600 0.66rem var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.doc-chip { display: flex; align-items: flex-start; gap: 0.5rem; background: var(--lane); border-radius: 10px; padding: 0.55rem 0.7rem; font-size: 0.86rem; font-weight: 500; line-height: 1.35; }
+.doc-chip::before { content: ""; flex: none; width: 10px; height: 13px; margin-top: 0.15rem; border: 1.5px solid var(--muted); border-radius: 2px; }
+.doc-chip.out { background: var(--accent-soft); color: var(--accent-deep); }
+.doc-chip.out::before { border-color: var(--accent); }
+.io-arrow { color: var(--accent); font-size: 0.9rem; padding-left: 0.8rem; line-height: 1; }
+.leg-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; border-top: 1px solid var(--line); padding-top: 0.85rem; }
+.leg-gate { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; font-weight: 600; color: var(--gate); }
+.leg-gate::before { content: ""; width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--gate); background: var(--gate-soft); }
+.leg-open { font-size: 0.8rem; font-weight: 600; color: var(--accent); }
+.leg-connector { display: grid; place-items: center; color: var(--accent); }
+.leg-connector svg { width: 100%; height: 14px; }
+.flow-note { display: flex; flex-wrap: wrap; gap: 1.4rem; font-size: 0.84rem; color: var(--muted); }
+.flow-note span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.flow-note .swatch-in { width: 12px; height: 12px; border-radius: 3px; background: var(--lane); border: 1px solid var(--line); }
+.flow-note .swatch-out { width: 12px; height: 12px; border-radius: 3px; background: var(--accent-soft); border: 1px solid var(--accent); }
+.flow-note .swatch-gate { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--gate); background: var(--gate-soft); }
 .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0.35rem; justify-self: start; }
 .tab { font: 600 0.92rem/1 var(--font-display); color: var(--muted); background: none; border: 0; border-radius: 10px; padding: 0.7rem 1rem; cursor: pointer; }
 .tab:hover { color: var(--ink); }
@@ -136,22 +154,57 @@ code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
 .facts dd { margin: 0; }
 .facts .gate-text { color: var(--gate); }
 
-.board { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.4rem; align-items: start; }
+.walkthrough { display: grid; gap: 1rem; }
+.stepper { list-style: none; margin: 0; padding: 0.4rem 0 0; display: grid; grid-template-columns: repeat(var(--count, 4), minmax(0, 1fr)); }
+.stepper li { position: relative; display: grid; justify-items: center; }
+.stepper li::before { content: ""; position: absolute; top: 1.3rem; left: -50%; right: 50%; height: 3px; background: var(--line); border-radius: 2px; }
+.stepper li:first-child::before { display: none; }
+.stepper li.done::before, .stepper li.current::before { background: var(--accent); }
+.stepper button { position: relative; z-index: 1; display: grid; justify-items: center; gap: 0.5rem; font: inherit; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 0 0.3rem; }
+.stepper-dot {
+  width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; font: 700 1rem var(--font-display);
+  background: var(--surface); border: 2px solid var(--line); color: var(--muted); transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.stepper button:hover .stepper-dot { border-color: var(--accent); color: var(--accent); }
+.stepper li.done .stepper-dot { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
+.stepper li.current .stepper-dot { background: var(--accent); border-color: var(--accent); color: #ffffff; box-shadow: 0 0 0 6px var(--accent-soft); }
+.stepper-title { font-size: 0.8rem; font-weight: 600; text-align: center; line-height: 1.3; max-width: 11rem; }
+.stepper li.current .stepper-title { color: var(--ink); }
+.step-panel {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.1rem 1.3rem; align-items: center;
+  background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 16px; padding: 1.1rem 1.3rem; box-shadow: var(--shadow);
+}
+.step-badge { width: 3rem; height: 3rem; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-deep); font: 700 1.25rem var(--font-display); }
+.step-copy { display: grid; gap: 0.25rem; min-width: 0; }
+.step-kicker { font: 600 0.7rem var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.step-copy h4 { margin: 0; font: 700 1.1rem var(--font-display); }
+.step-copy p { color: var(--muted); font-size: 0.93rem; max-width: 72ch; }
+.step-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.step-controls button {
+  font: 600 0.9rem/1 var(--font-body); border-radius: 10px; padding: 0.75rem 1.05rem; cursor: pointer;
+  color: var(--accent-deep); background: var(--surface); border: 1px solid var(--line);
+}
+.step-controls button:hover:not(:disabled) { border-color: var(--accent); }
+.step-controls button.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.step-controls button.primary:hover:not(:disabled) { background: var(--accent-deep); }
+.step-controls button:disabled { opacity: 0.4; cursor: default; }
 .diagram-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); display: grid; min-width: 0; overflow: hidden; }
-.legend { display: flex; flex-wrap: wrap; gap: 1.1rem; padding: 0.9rem 1.2rem; border-bottom: 1px solid var(--line); font-size: 0.78rem; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 1.1rem; padding: 0.8rem 1.2rem; border-bottom: 1px solid var(--line); font-size: 0.8rem; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 0.45rem; }
 .legend i { display: inline-block; width: 22px; height: 12px; border-radius: 4px; }
 .legend .k-skill { background: var(--accent-deep); }
 .legend .k-agent { border: 1.5px solid var(--accent); background: var(--accent-soft); border-radius: 8px; }
 .legend .k-doc { border: 1px solid var(--muted); background: var(--surface); }
 .legend .k-gate { border: 1.5px dashed var(--gate); background: var(--gate-soft); }
-.diagram-scroll { overflow-x: auto; padding: 0.6rem; }
-.diagram-scroll svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.show-all { margin-left: auto; font: 600 0.8rem var(--font-body); color: var(--accent-deep); background: var(--accent-soft); border: 0; border-radius: 999px; padding: 0.45rem 0.9rem; cursor: pointer; }
+.show-all[aria-pressed="true"] { background: var(--accent); color: #ffffff; }
+.diagram-scroll { overflow-x: auto; padding: 0.8rem 0.6rem; }
+.diagram-scroll svg { display: block; width: 100%; min-width: 940px; height: auto; }
+.hint { font-size: 0.84rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+kbd { font: 500 0.75rem var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0.05rem 0.4rem; color: var(--ink); }
 figure { margin: 0; }
-figcaption { padding: 0.8rem 1.2rem 1rem; border-top: 1px solid var(--line); font-size: 0.84rem; color: var(--muted); }
-
 svg .lane-band { fill: var(--lane); }
-svg .lane-label { fill: var(--muted); font: 600 10.5px var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; }
+svg .lane-label { fill: var(--muted); font: 600 11px var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; }
 svg .node .body { stroke-width: 1.2; }
 svg .node.skill .body { fill: var(--accent-deep); stroke: var(--accent-deep); }
 svg .node.skill text { fill: #ffffff; }
@@ -164,44 +217,18 @@ svg .node.gate .body { fill: var(--gate-soft); stroke: var(--gate); stroke-width
 svg .node.gate text { fill: var(--ink); }
 svg .node.span .body { fill: var(--surface); stroke: var(--line); stroke-dasharray: 2 3; }
 svg .node.span text { fill: var(--muted); }
-svg .node .label { font: 600 12px var(--font-body); }
-svg .node .sub { font: 400 10px var(--font-mono); opacity: 0.85; }
+svg .node .label { font: 600 13px var(--font-body); }
+svg .node .sub { font: 400 10.5px var(--font-mono); opacity: 0.85; }
 svg .edge path { fill: none; stroke: var(--muted); stroke-width: 1.3; }
 svg .edge.feedback path { stroke-dasharray: 4 3; }
-svg .edge text { fill: var(--muted); font: 500 10.5px var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+svg .edge text { fill: var(--muted); font: 500 11.5px var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 svg .arrowhead { fill: var(--muted); }
-svg.stepping .node, svg.stepping .edge { opacity: 0.18; }
+svg.stepping .node, svg.stepping .edge { opacity: 0.3; }
 svg.stepping .node.span { opacity: 1; }
 svg.stepping .node.on, svg.stepping .edge.on { opacity: 1; }
 svg .edge.on path { stroke: var(--accent); stroke-width: 2.2; }
 svg .edge.on text { fill: var(--accent-deep); font-weight: 600; }
 svg .node, svg .edge { transition: opacity 0.25s; }
-
-.steps { display: grid; gap: 0.8rem; }
-.step-controls { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
-.step-controls button {
-  font: 600 0.82rem/1 var(--font-body); color: var(--accent-deep); background: var(--surface);
-  border: 1px solid var(--line); border-radius: 9px; padding: 0.55rem 0.8rem; cursor: pointer;
-}
-.step-controls button:hover:not(:disabled) { border-color: var(--accent); }
-.step-controls button:disabled { opacity: 0.4; cursor: default; }
-.step-controls .position { margin-left: auto; font: 400 0.78rem var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
-.step-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
-.step-list button {
-  width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
-  display: grid; grid-template-columns: 1.8rem minmax(0, 1fr); gap: 0.25rem 0.7rem;
-  background: transparent; border: 1px solid transparent; border-radius: 12px; padding: 0.7rem 0.8rem;
-}
-.step-list button:hover { background: var(--surface); }
-.step-list button[aria-pressed="true"] { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow); }
-.step-list .step-number {
-  grid-row: span 2; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center;
-  font: 700 0.78rem var(--font-display); background: var(--surface); border: 1px solid var(--line); color: var(--muted);
-}
-.step-list button[aria-pressed="true"] .step-number { background: var(--accent); border-color: var(--accent); color: #ffffff; }
-.step-list .step-title { font-weight: 600; font-size: 0.92rem; padding-top: 0.15rem; }
-.step-list .step-detail { font-size: 0.85rem; color: var(--muted); display: none; }
-.step-list button[aria-pressed="true"] .step-detail { display: block; color: var(--ink); }
 
 .sample { display: grid; gap: 0.7rem; }
 .sample pre {
@@ -240,8 +267,17 @@ footer { padding-block: 2.5rem 3rem; color: var(--muted); font-size: 0.86rem; }
 footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
 
 @media (max-width: 900px) {
-  .hero .band-inner, .board, .stage-head, .install-panel { grid-template-columns: minmax(0, 1fr); }
+  .hero .band-inner, .stage-head, .install-panel { grid-template-columns: minmax(0, 1fr); }
+  .legs { grid-template-columns: minmax(0, 1fr); }
+  .leg-connector svg { transform: rotate(90deg); width: 28px; height: 28px; }
+  .leg-connector { height: 2rem; }
+  .step-panel { grid-template-columns: auto minmax(0, 1fr); }
+  .step-controls { grid-column: 1 / -1; }
+  .step-controls button { flex: 1; }
   .band { padding-block: 4rem; }
+}
+@media (max-width: 640px) {
+  .stepper-title { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
@@ -293,32 +329,57 @@ footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-betw
     <div class="section-head">
       <span class="eyebrow">End to end</span>
       <h2 id="pipeline-heading">What each stage takes in and hands on</h2>
-      <p>Each stage reads the document the previous stage produced. The dashed boxes are where you decide; nothing moves on without you. Select a stage to see how data moves inside it.</p>
+      <p>Each stage reads the document the previous stage handed on. Nothing moves on until you decide. Select a stage to step through how data moves inside it.</p>
     </div>
-    <div class="chain-card">
-      <div class="chain" role="list">
-        <div class="artifact" role="listitem"><b>Client notes</b><small>from the meeting</small></div>
-        <span class="arrow" aria-hidden="true">→</span>
-        <button class="stage stage-link" type="button" data-stage="groom" role="listitem"><b>Groom</b><small>groom-ticket</small></button>
-        <span class="arrow" aria-hidden="true">→</span>
-        <div class="artifact" role="listitem"><b>Ticket</b><small>EARS acceptance criteria</small></div>
-        <div class="gate-chip" role="listitem">You approve</div>
-        <span class="arrow" aria-hidden="true">→</span>
-        <button class="stage stage-link" type="button" data-stage="design" role="listitem"><b>Design</b><small>design-spec</small></button>
-        <span class="arrow" aria-hidden="true">→</span>
-        <div class="artifact" role="listitem"><b>Spec</b><small class="mono">specs/&lt;slug&gt;/spec.md</small></div>
-        <div class="gate-chip" role="listitem">You approve</div>
-        <span class="arrow" aria-hidden="true">→</span>
-        <button class="stage stage-link" type="button" data-stage="implement" role="listitem"><b>Implement</b><small>implement-spec</small></button>
-        <span class="arrow" aria-hidden="true">→</span>
-        <div class="artifact" role="listitem"><b>Feature branch</b><small>tested, reviewed, QA'd</small></div>
-        <div class="gate-chip" role="listitem">You open the PR</div>
-        <span class="handoff">a teammate reviews</span>
-        <span class="arrow" aria-hidden="true">→</span>
-        <button class="stage stage-link" type="button" data-stage="review" role="listitem"><b>Review</b><small>github-pr-review</small></button>
-        <span class="arrow" aria-hidden="true">→</span>
-        <div class="artifact" role="listitem"><b>Findings</b><small class="mono">reviews/pr-&lt;n&gt;/spec.md</small></div>
-      </div>
+    <div class="legs">
+        <button class="leg stage-link" type="button" data-stage="groom">
+          <span class="leg-head"><span class="leg-number">1</span><span class="leg-name"><b>Groom</b><small>groom-ticket</small></span></span>
+          <span class="leg-io">
+            <span class="io-row"><span class="io-label">Takes in</span><span class="doc-chip">Client notes from the meeting</span></span>
+            <span class="io-arrow" aria-hidden="true">↓</span>
+            <span class="io-row"><span class="io-label">Hands on</span><span class="doc-chip out">Ticket with EARS acceptance criteria</span></span>
+          </span>
+          <span></span>
+          <span class="leg-foot"><span class="leg-gate">You approve the ticket</span><span class="leg-open">See the flow →</span></span>
+        </button>
+        <span class="leg-connector" aria-hidden="true"><svg viewBox="0 0 28 14"><path d="M2 7h22M18 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+        <button class="leg stage-link" type="button" data-stage="design">
+          <span class="leg-head"><span class="leg-number">2</span><span class="leg-name"><b>Design</b><small>design-spec</small></span></span>
+          <span class="leg-io">
+            <span class="io-row"><span class="io-label">Takes in</span><span class="doc-chip">Approved ticket</span></span>
+            <span class="io-arrow" aria-hidden="true">↓</span>
+            <span class="io-row"><span class="io-label">Hands on</span><span class="doc-chip out">specs/&lt;slug&gt;/spec.md</span></span>
+          </span>
+          <span></span>
+          <span class="leg-foot"><span class="leg-gate">You approve the spec</span><span class="leg-open">See the flow →</span></span>
+        </button>
+        <span class="leg-connector" aria-hidden="true"><svg viewBox="0 0 28 14"><path d="M2 7h22M18 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+        <button class="leg stage-link" type="button" data-stage="implement">
+          <span class="leg-head"><span class="leg-number">3</span><span class="leg-name"><b>Implement</b><small>implement-spec</small></span></span>
+          <span class="leg-io">
+            <span class="io-row"><span class="io-label">Takes in</span><span class="doc-chip">Approved spec</span></span>
+            <span class="io-arrow" aria-hidden="true">↓</span>
+            <span class="io-row"><span class="io-label">Hands on</span><span class="doc-chip out">Feature branch, tested, reviewed and QA'd</span></span>
+          </span>
+          <span></span>
+          <span class="leg-foot"><span class="leg-gate">You open the pull request</span><span class="leg-open">See the flow →</span></span>
+        </button>
+        <span class="leg-connector" aria-hidden="true"><svg viewBox="0 0 28 14"><path d="M2 7h22M18 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+        <button class="leg stage-link" type="button" data-stage="review">
+          <span class="leg-head"><span class="leg-number">4</span><span class="leg-name"><b>Review</b><small>github-pr-review</small></span></span>
+          <span class="leg-io">
+            <span class="io-row"><span class="io-label">Takes in</span><span class="doc-chip">A teammate's pull request</span></span>
+            <span class="io-arrow" aria-hidden="true">↓</span>
+            <span class="io-row"><span class="io-label">Hands on</span><span class="doc-chip out">reviews/pr-&lt;n&gt;/spec.md and findings</span></span>
+          </span>
+          <span></span>
+          <span class="leg-foot"><span class="leg-gate">You choose what to post</span><span class="leg-open">See the flow →</span></span>
+        </button>
+    </div>
+    <div class="flow-note" aria-hidden="true">
+      <span><i class="swatch-in"></i>What the stage reads</span>
+      <span><i class="swatch-out"></i>What it hands to the next stage</span>
+      <span><i class="swatch-gate"></i>Where you decide before work moves on</span>
     </div>
   </div>
 </section>
@@ -328,7 +389,7 @@ footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-betw
     <div class="section-head">
       <span class="eyebrow">Inside each stage</span>
       <h2 id="explorer-heading">Who passes what to whom</h2>
-      <p>Each diagram has four lanes: you, the skill running in your session, the subagents it starts, and the repository. Step through to follow the data, or pick a step from the list.</p>
+      <p>Each diagram has four lanes: you, the skill running in your session, the subagents it starts, and the repository. Go through it one step at a time to follow the data.</p>
     </div>
     <div class="tabs" role="tablist" aria-label="Stages"></div>
     <div class="stage-head">
@@ -343,27 +404,32 @@ footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-betw
         <div><dt>You decide</dt><dd id="stage-gate" class="gate-text"></dd></div>
       </dl>
     </div>
-    <div class="board">
-      <figure class="diagram-card">
-        <div class="legend" aria-hidden="true">
-          <span><i class="k-skill"></i>Skill in your session</span>
-          <span><i class="k-agent"></i>Subagent</span>
-          <span><i class="k-doc"></i>Document or code</span>
-          <span><i class="k-gate"></i>Your decision</span>
-          <span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"></line></svg>Findings sent back</span>
+    <div class="walkthrough">
+      <ol class="stepper" id="stepper" aria-label="Steps"></ol>
+      <div class="step-panel" aria-live="polite">
+        <span class="step-badge" id="step-badge">1</span>
+        <div class="step-copy">
+          <span class="step-kicker" id="step-kicker"></span>
+          <h4 id="step-title"></h4>
+          <p id="step-text"></p>
         </div>
-        <div class="diagram-scroll"><svg id="diagram" role="img"></svg></div>
-        <figcaption id="diagram-caption"></figcaption>
-      </figure>
-      <div class="steps">
         <div class="step-controls">
           <button type="button" id="previous-step">← Back</button>
-          <button type="button" id="next-step">Next →</button>
-          <button type="button" id="all-steps">Show all</button>
-          <span class="position" id="step-position"></span>
+          <button type="button" id="next-step" class="primary">Next step →</button>
         </div>
-        <ol class="step-list" id="step-list"></ol>
       </div>
+      <figure class="diagram-card">
+        <div class="legend">
+          <span aria-hidden="true"><i class="k-skill"></i>Skill in your session</span>
+          <span aria-hidden="true"><i class="k-agent"></i>Subagent</span>
+          <span aria-hidden="true"><i class="k-doc"></i>Document or code</span>
+          <span aria-hidden="true"><i class="k-gate"></i>Your decision</span>
+          <span aria-hidden="true"><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"></line></svg>Findings sent back</span>
+          <button type="button" class="show-all" id="all-steps" aria-pressed="false">Show all steps</button>
+        </div>
+        <div class="diagram-scroll"><svg id="diagram" role="img"></svg></div>
+      </figure>
+      <p class="hint">Click a numbered step, use <b>Next step</b>, or press <kbd>←</kbd> <kbd>→</kbd>. The arrows for the current step light up green.</p>
     </div>
     <div class="sample">
       <span class="eyebrow" id="sample-label"></span>
@@ -690,7 +756,7 @@ clients stay synced without me clicking a button.
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const diagram = document.getElementById("diagram");
-const stepList = document.getElementById("step-list");
+const stepper = document.getElementById("stepper");
 const tabList = document.querySelector(".tabs");
 let currentStage = STAGES[0];
 let currentStep = 0;
@@ -773,44 +839,56 @@ function drawDiagram(stage) {
 function highlightStep(step) {
   currentStep = step;
   const stepping = step > 0;
+  const total = currentStage.steps.length;
   diagram.classList.toggle("stepping", stepping);
   const touched = stepping ? nodesTouchedByStep(currentStage, step) : new Set();
   diagram.querySelectorAll(".edge").forEach(edge => edge.classList.toggle("on", stepping && Number(edge.dataset.step) === step));
   diagram.querySelectorAll(".node").forEach(node => node.classList.toggle("on", touched.has(node.dataset.id)));
-  stepList.querySelectorAll("button").forEach((button, index) => button.setAttribute("aria-pressed", String(index + 1 === step)));
-  const total = currentStage.steps.length;
-  document.getElementById("step-position").textContent = stepping ? `step ${step} of ${total}` : `${total} steps`;
+  stepper.querySelectorAll("li").forEach((item, index) => {
+    const position = index + 1;
+    item.classList.toggle("done", stepping && position < step);
+    item.classList.toggle("current", position === step);
+    item.querySelector("button").setAttribute("aria-current", position === step ? "step" : "false");
+  });
+  const activeStep = stepping ? currentStage.steps[step - 1] : null;
+  document.getElementById("step-badge").textContent = stepping ? String(step) : "All";
+  document.getElementById("step-kicker").textContent = stepping ? `Step ${step} of ${total}` : `All ${total} steps`;
+  document.getElementById("step-title").textContent = stepping ? activeStep.title : "The whole flow at once";
+  document.getElementById("step-text").textContent = stepping ? activeStep.detail : currentStage.caption;
   document.getElementById("previous-step").disabled = step <= 1;
   document.getElementById("next-step").disabled = step >= total;
-  document.getElementById("all-steps").disabled = !stepping;
+  document.getElementById("next-step").textContent = stepping ? "Next step →" : "Start at step 1 →";
+  const showAll = document.getElementById("all-steps");
+  showAll.setAttribute("aria-pressed", String(!stepping));
+  showAll.textContent = stepping ? "Show all steps" : "Back to step by step";
 }
 
 function renderSteps(stage) {
-  stepList.replaceChildren();
+  stepper.replaceChildren();
+  stepper.style.setProperty("--count", stage.steps.length);
   stage.steps.forEach((step, index) => {
     const item = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
-    button.innerHTML = `<span class="step-number">${index + 1}</span><span class="step-title"></span><span class="step-detail"></span>`;
-    button.querySelector(".step-title").textContent = step.title;
-    button.querySelector(".step-detail").textContent = step.detail;
-    button.addEventListener("click", () => highlightStep(currentStep === index + 1 ? 0 : index + 1));
+    button.innerHTML = `<span class="stepper-dot">${index + 1}</span><span class="stepper-title"></span>`;
+    button.querySelector(".stepper-title").textContent = step.title;
+    button.setAttribute("aria-label", `Step ${index + 1}: ${step.title}`);
+    button.addEventListener("click", () => highlightStep(index + 1));
     item.append(button);
-    stepList.append(item);
+    stepper.append(item);
   });
 }
 
 function showStage(key) {
   currentStage = STAGES.find(stage => stage.key === key) || STAGES[0];
   tabList.querySelectorAll(".tab").forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.stage === currentStage.key)));
-  document.querySelectorAll(".chain .stage-link").forEach(button => button.setAttribute("aria-current", String(button.dataset.stage === currentStage.key)));
+  document.querySelectorAll(".leg").forEach(button => button.setAttribute("aria-current", String(button.dataset.stage === currentStage.key)));
   document.getElementById("stage-title").textContent = currentStage.name;
   document.getElementById("stage-summary").textContent = currentStage.summary;
   document.getElementById("stage-command").textContent = currentStage.command;
   document.getElementById("stage-input").textContent = currentStage.input;
   document.getElementById("stage-output").textContent = currentStage.output;
   document.getElementById("stage-gate").textContent = currentStage.gate;
-  document.getElementById("diagram-caption").textContent = currentStage.caption;
   document.getElementById("sample-label").textContent = currentStage.sampleLabel;
   document.getElementById("sample").innerHTML = currentStage.sample;
   drawDiagram(currentStage);
@@ -839,7 +917,17 @@ document.querySelectorAll(".stage-link").forEach(button => button.addEventListen
 document.querySelectorAll("[data-scroll]").forEach(button => button.addEventListener("click", () => document.getElementById(button.dataset.scroll).scrollIntoView({ behavior: "smooth", block: "start" })));
 document.getElementById("previous-step").addEventListener("click", () => highlightStep(Math.max(1, currentStep - 1)));
 document.getElementById("next-step").addEventListener("click", () => highlightStep(Math.min(currentStage.steps.length, currentStep + 1)));
-document.getElementById("all-steps").addEventListener("click", () => highlightStep(0));
+document.getElementById("all-steps").addEventListener("click", () => highlightStep(currentStep === 0 ? 1 : 0));
+const explorer = document.getElementById("explorer");
+document.addEventListener("keydown", event => {
+  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+  if (event.target.closest("input, textarea, select, .diagram-scroll")) return;
+  const bounds = explorer.getBoundingClientRect();
+  if (bounds.bottom < 0 || bounds.top > window.innerHeight) return;
+  event.preventDefault();
+  const total = currentStage.steps.length;
+  highlightStep(event.key === "ArrowRight" ? Math.min(total, currentStep + 1) : Math.max(1, currentStep - 1));
+});
 document.addEventListener("click", event => {
   const button = event.target.closest(".copy");
   if (!button) return;
