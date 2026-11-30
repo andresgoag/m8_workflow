@@ -108,11 +108,26 @@ code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
 }
 .copy:hover { background: var(--accent); color: #ffffff; }
 
-.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0.35rem; justify-self: start; }
-.tab { font: 600 0.92rem/1 var(--font-display); color: var(--muted); background: none; border: 0; border-radius: 10px; padding: 0.7rem 1rem; cursor: pointer; }
-.tab:hover { color: var(--ink); }
-.tab .tab-number { font-family: var(--font-mono); font-weight: 400; font-size: 0.74rem; margin-right: 0.4rem; opacity: 0.7; }
-.tab[aria-selected="true"] { background: var(--accent); color: #ffffff; }
+.stage-picker { display: grid; gap: 0.8rem; }
+.picker-label { display: inline-flex; align-items: center; gap: 0.5rem; font: 600 0.9rem var(--font-body); color: var(--ink); }
+.picker-label svg { color: var(--accent); }
+.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
+.tab {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.8rem; align-items: center; text-align: left;
+  font: inherit; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px;
+  padding: 1rem 1.1rem; cursor: pointer; box-shadow: var(--shadow); transition: border-color 0.2s, transform 0.2s, background 0.2s;
+}
+.tab:hover { border-color: var(--accent); transform: translateY(-2px); }
+.tab .tab-number { grid-row: span 3; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-deep); font: 700 1rem var(--font-display); }
+.tab .tab-name { font: 700 1.05rem var(--font-display); }
+.tab .tab-tagline { font-size: 0.82rem; color: var(--muted); line-height: 1.35; }
+.tab .tab-cue { font-size: 0.78rem; font-weight: 600; color: var(--accent); padding-top: 0.15rem; }
+.tab[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); transform: none; }
+.tab[aria-selected="true"] .tab-number { background: var(--accent); color: #ffffff; }
+.tab[aria-selected="true"]::after {
+  content: ""; position: absolute; left: 50%; bottom: -9px; width: 16px; height: 16px; transform: translateX(-50%) rotate(45deg);
+  background: var(--accent-soft); border-right: 1.5px solid var(--accent); border-bottom: 1.5px solid var(--accent);
+}
 .stage-head { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
 .stage-head .prose { gap: 0.8rem; }
 .stage-head .prose p { color: var(--muted); }
@@ -229,6 +244,7 @@ footer { padding-block: 2.5rem 3rem; color: var(--muted); font-size: 0.86rem; }
 footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
 
 @media (max-width: 900px) {
+  .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero .band-inner, .stage-head, .install-panel, .repo-prep { grid-template-columns: minmax(0, 1fr); }
   .step-panel { grid-template-columns: auto minmax(0, 1fr); }
   .step-controls { grid-column: 1 / -1; }
@@ -356,7 +372,10 @@ backend URL from VITE_API_URL, which follows BACKEND_PORT.</pre>
       <h2 id="explorer-heading">Who passes what to whom</h2>
       <p>Each diagram has four lanes: you, the skill running in your session, the subagents it starts, and the repository. Go through it one step at a time to follow the data.</p>
     </div>
-    <div class="tabs" role="tablist" aria-label="Stages"></div>
+    <div class="stage-picker">
+      <span class="picker-label"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 2v9l2.2-2 1.8 4 1.6-.7-1.8-4h3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path></svg>Choose a stage to see its flow</span>
+      <div class="tabs" role="tablist" aria-label="Stages"></div>
+    </div>
     <div class="stage-head">
       <div class="prose">
         <h3 id="stage-title"></h3>
@@ -428,6 +447,7 @@ const STAGES = [
   {
     key: "groom",
     name: "Groom",
+    tagline: "Client notes → ticket",
     summary: "Run it live in the client meeting while stakeholders read along. It warns about conflicts with existing business rules first, reports what is already built, then fills the gaps and writes the ticket.",
     command: "/m8-workflow:groom-ticket <client requirements>",
     input: "Requirements gathered in the client meeting",
@@ -485,6 +505,7 @@ clients stay synced without me clicking a button.
   {
     key: "design",
     name: "Design",
+    tagline: "Ticket → spec",
     summary: "A designer subagent decides data, module boundaries, contracts and data flow, and writes them as a spec. A read-only checker validates the spec against the codebase and the standards. The skill itself never writes the spec.",
     command: "/m8-workflow:design-spec <ticket>",
     input: "The groomed ticket and its acceptance criteria",
@@ -541,6 +562,7 @@ clients stay synced without me clicking a button.
   {
     key: "implement",
     name: "Implement",
+    tagline: "Spec → tested branch",
     summary: "An implementer subagent builds the approved spec on a feature branch. Then four kinds of checks run in order, and every finding goes back to the same implementer to fix and commit. The skill never edits code itself.",
     command: "/m8-workflow:implement-spec specs/<slug>/spec.md",
     input: "The approved spec",
@@ -604,6 +626,7 @@ clients stay synced without me clicking a button.
   {
     key: "review",
     name: "Review",
+    tagline: "Pull request → findings",
     summary: "Point it at a teammate's pull request. The designer agent reverse-engineers what the diff implements into a spec, then three reviews run. The pull request is never checked out in your working tree.",
     command: "/m8-workflow:github-pr-review <pr-url> [ticket]",
     input: "A pull request URL and, optionally, its ticket",
@@ -780,7 +803,11 @@ function renderSteps(stage) {
 
 function showStage(key) {
   currentStage = STAGES.find(stage => stage.key === key) || STAGES[0];
-  tabList.querySelectorAll(".tab").forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.stage === currentStage.key)));
+  tabList.querySelectorAll(".tab").forEach(tab => {
+    const selected = tab.dataset.stage === currentStage.key;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.querySelector(".tab-cue").textContent = selected ? "Showing below ↓" : "View this stage →";
+  });
   document.getElementById("stage-title").textContent = currentStage.name;
   document.getElementById("stage-summary").textContent = currentStage.summary;
   document.getElementById("stage-command").textContent = currentStage.command;
@@ -806,8 +833,9 @@ STAGES.forEach((stage, index) => {
   tab.className = "tab";
   tab.setAttribute("role", "tab");
   tab.dataset.stage = stage.key;
-  tab.innerHTML = `<span class="tab-number">${index + 1}</span>`;
-  tab.append(stage.name);
+  tab.innerHTML = `<span class="tab-number">${index + 1}</span><span class="tab-name"></span><span class="tab-tagline"></span><span class="tab-cue"></span>`;
+  tab.querySelector(".tab-name").textContent = stage.name;
+  tab.querySelector(".tab-tagline").textContent = stage.tagline;
   tab.addEventListener("click", () => selectStage(stage.key, false));
   tabList.append(tab);
 });
