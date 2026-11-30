@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap">
 <style>
-/* Layout: landing page of full-width bands (hero, pipeline, explorer, standards, outputs, install); each band centers a 1160px column with the side gutter on its inner wrapper */
+/* Layout: landing page of full-width bands (hero, install, stage explorer, outputs); each band centers a 1160px column with the side gutter on its inner wrapper */
 :root {
   --page: #f8fbf9;
   --surface: #ffffff;
@@ -108,38 +108,6 @@ code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
 }
 .copy:hover { background: var(--accent); color: #ffffff; }
 
-.legs { display: grid; grid-template-columns: minmax(0, 1fr) 2.2rem minmax(0, 1fr) 2.2rem minmax(0, 1fr) 2.2rem minmax(0, 1fr); align-items: stretch; }
-.leg {
-  display: grid; grid-template-rows: auto auto 1fr auto; gap: 0.9rem; text-align: left; font: inherit; color: inherit; cursor: pointer;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 1.3rem 1.2rem 1.1rem; box-shadow: var(--shadow);
-  transition: border-color 0.2s, transform 0.2s;
-}
-.leg:hover { border-color: var(--accent); transform: translateY(-2px); }
-.leg[aria-current="true"] { border-color: var(--accent); }
-.leg-head { display: flex; align-items: center; gap: 0.7rem; }
-.leg-number { width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #ffffff; font: 700 0.95rem var(--font-display); flex: none; }
-.leg-name { display: grid; }
-.leg-name b { font: 700 1.15rem var(--font-display); }
-.leg-name small { font: 400 0.74rem var(--font-mono); color: var(--muted); }
-.leg-io { display: grid; gap: 0.55rem; align-content: start; }
-.io-row { display: grid; gap: 0.3rem; }
-.io-label { font: 600 0.66rem var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.doc-chip { display: flex; align-items: flex-start; gap: 0.5rem; background: var(--lane); border-radius: 10px; padding: 0.55rem 0.7rem; font-size: 0.86rem; font-weight: 500; line-height: 1.35; }
-.doc-chip::before { content: ""; flex: none; width: 10px; height: 13px; margin-top: 0.15rem; border: 1.5px solid var(--muted); border-radius: 2px; }
-.doc-chip.out { background: var(--accent-soft); color: var(--accent-deep); }
-.doc-chip.out::before { border-color: var(--accent); }
-.io-arrow { color: var(--accent); font-size: 0.9rem; padding-left: 0.8rem; line-height: 1; }
-.leg-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; border-top: 1px solid var(--line); padding-top: 0.85rem; }
-.leg-gate { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; font-weight: 600; color: var(--gate); }
-.leg-gate::before { content: ""; width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--gate); background: var(--gate-soft); }
-.leg-open { font-size: 0.8rem; font-weight: 600; color: var(--accent); }
-.leg-connector { display: grid; place-items: center; color: var(--accent); }
-.leg-connector svg { width: 100%; height: 14px; }
-.flow-note { display: flex; flex-wrap: wrap; gap: 1.4rem; font-size: 0.84rem; color: var(--muted); }
-.flow-note span { display: inline-flex; align-items: center; gap: 0.45rem; }
-.flow-note .swatch-in { width: 12px; height: 12px; border-radius: 3px; background: var(--lane); border: 1px solid var(--line); }
-.flow-note .swatch-out { width: 12px; height: 12px; border-radius: 3px; background: var(--accent-soft); border: 1px solid var(--accent); }
-.flow-note .swatch-gate { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--gate); background: var(--gate-soft); }
 .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0.35rem; justify-self: start; }
 .tab { font: 600 0.92rem/1 var(--font-display); color: var(--muted); background: none; border: 0; border-radius: 10px; padding: 0.7rem 1rem; cursor: pointer; }
 .tab:hover { color: var(--ink); }
@@ -254,14 +222,20 @@ svg .node, svg .edge { transition: opacity 0.25s; }
 .cmd-stack .label { font: 600 0.72rem var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; color: #9fd3b8; padding-top: 0.4rem; }
 .install-panel .cmd { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16); color: #ffffff; justify-self: stretch; }
 
+.repo-prep { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: clamp(1.4rem, 4vw, 2.6rem); box-shadow: var(--shadow); }
+.repo-prep ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; font-size: 0.93rem; }
+.repo-prep .prose > p { color: var(--muted); }
+.code-stack { display: grid; gap: 0.9rem; align-content: start; min-width: 0; }
+.code-block { display: grid; gap: 0.4rem; min-width: 0; }
+.code-name { font: 500 0.76rem var(--font-mono); color: var(--muted); }
+.code-block pre { margin: 0; overflow-x: auto; background: var(--lane); border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1rem; font: 400 0.78rem/1.65 var(--font-mono); color: var(--ink); }
+.code-block .key { color: var(--accent); font-weight: 500; }
+.code-block .dim { color: var(--muted); }
 footer { padding-block: 2.5rem 3rem; color: var(--muted); font-size: 0.86rem; }
 footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
 
 @media (max-width: 900px) {
-  .hero .band-inner, .stage-head, .install-panel { grid-template-columns: minmax(0, 1fr); }
-  .legs { grid-template-columns: minmax(0, 1fr); }
-  .leg-connector svg { transform: rotate(90deg); width: 28px; height: 28px; }
-  .leg-connector { height: 2rem; }
+  .hero .band-inner, .stage-head, .install-panel, .repo-prep { grid-template-columns: minmax(0, 1fr); }
   .step-panel { grid-template-columns: auto minmax(0, 1fr); }
   .step-controls { grid-column: 1 / -1; }
   .step-controls button { flex: 1; }
@@ -283,7 +257,6 @@ footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-betw
     <a class="brand" href="https://github.com/andresgoag/m8_workflow"><span class="brand-mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M1 7h4l2-4 2 8 2-4h2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>m8 workflow</a>
     <div class="nav-links">
       <button type="button" data-scroll="install">Install</button>
-      <button type="button" data-scroll="pipeline">How it works</button>
       <button type="button" data-scroll="explorer">Stages</button>
       <a href="https://github.com/andresgoag/m8_workflow">GitHub</a>
     </div>
@@ -324,6 +297,7 @@ footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-betw
           <li>The <a href="https://cli.github.com/">gh CLI</a>, authenticated, for <code>github-pr-review</code></li>
           <li>The Claude in Chrome extension, for the QA step of <code>implement-spec</code></li>
           <li>Python and pytest; the tests the workflow writes assume them</li>
+          <li>A repository whose Docker Compose ports and backend URL can be overridden, <a href="#parallel-worktrees" data-scroll="parallel-worktrees">as shown below</a></li>
         </ul>
       </div>
       <div class="cmd-stack">
@@ -334,70 +308,55 @@ footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-betw
         <div class="cmd"><span>claude plugin marketplace update m8-workflow</span><button class="copy" type="button">Copy</button></div>
       </div>
     </div>
-  </div>
-</section>
-
-<section class="band" id="pipeline" aria-labelledby="pipeline-heading">
-  <div class="band-inner">
-    <div class="section-head">
-      <span class="eyebrow">End to end</span>
-      <h2 id="pipeline-heading">What each stage takes in and hands on</h2>
-      <p>Each stage reads the document the previous stage handed on. Nothing moves on until you decide. Select a stage to step through how data moves inside it.</p>
-    </div>
-    <div class="legs">
-        <button class="leg stage-link" type="button" data-stage="groom">
-          <span class="leg-head"><span class="leg-number">1</span><span class="leg-name"><b>Groom</b><small>groom-ticket</small></span></span>
-          <span class="leg-io">
-            <span class="io-row"><span class="io-label">Takes in</span><span class="doc-chip">Client notes from the meeting</span></span>
-            <span class="io-arrow" aria-hidden="true">↓</span>
-            <span class="io-row"><span class="io-label">Hands on</span><span class="doc-chip out">Ticket with EARS acceptance criteria</span></span>
-          </span>
-          <span></span>
-          <span class="leg-foot"><span class="leg-gate">You approve the ticket</span><span class="leg-open">See the flow →</span></span>
-        </button>
-        <span class="leg-connector" aria-hidden="true"><svg viewBox="0 0 28 14"><path d="M2 7h22M18 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-        <button class="leg stage-link" type="button" data-stage="design">
-          <span class="leg-head"><span class="leg-number">2</span><span class="leg-name"><b>Design</b><small>design-spec</small></span></span>
-          <span class="leg-io">
-            <span class="io-row"><span class="io-label">Takes in</span><span class="doc-chip">Approved ticket</span></span>
-            <span class="io-arrow" aria-hidden="true">↓</span>
-            <span class="io-row"><span class="io-label">Hands on</span><span class="doc-chip out">specs/&lt;slug&gt;/spec.md</span></span>
-          </span>
-          <span></span>
-          <span class="leg-foot"><span class="leg-gate">You approve the spec</span><span class="leg-open">See the flow →</span></span>
-        </button>
-        <span class="leg-connector" aria-hidden="true"><svg viewBox="0 0 28 14"><path d="M2 7h22M18 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-        <button class="leg stage-link" type="button" data-stage="implement">
-          <span class="leg-head"><span class="leg-number">3</span><span class="leg-name"><b>Implement</b><small>implement-spec</small></span></span>
-          <span class="leg-io">
-            <span class="io-row"><span class="io-label">Takes in</span><span class="doc-chip">Approved spec</span></span>
-            <span class="io-arrow" aria-hidden="true">↓</span>
-            <span class="io-row"><span class="io-label">Hands on</span><span class="doc-chip out">Feature branch, tested, reviewed and QA'd</span></span>
-          </span>
-          <span></span>
-          <span class="leg-foot"><span class="leg-gate">You open the pull request</span><span class="leg-open">See the flow →</span></span>
-        </button>
-        <span class="leg-connector" aria-hidden="true"><svg viewBox="0 0 28 14"><path d="M2 7h22M18 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-        <button class="leg stage-link" type="button" data-stage="review">
-          <span class="leg-head"><span class="leg-number">4</span><span class="leg-name"><b>Review</b><small>github-pr-review</small></span></span>
-          <span class="leg-io">
-            <span class="io-row"><span class="io-label">Takes in</span><span class="doc-chip">A teammate's pull request</span></span>
-            <span class="io-arrow" aria-hidden="true">↓</span>
-            <span class="io-row"><span class="io-label">Hands on</span><span class="doc-chip out">reviews/pr-&lt;n&gt;/spec.md and findings</span></span>
-          </span>
-          <span></span>
-          <span class="leg-foot"><span class="leg-gate">You choose what to post</span><span class="leg-open">See the flow →</span></span>
-        </button>
-    </div>
-    <div class="flow-note" aria-hidden="true">
-      <span><i class="swatch-in"></i>What the stage reads</span>
-      <span><i class="swatch-out"></i>What it hands to the next stage</span>
-      <span><i class="swatch-gate"></i>Where you decide before work moves on</span>
+    <div class="repo-prep" id="parallel-worktrees">
+      <div class="prose">
+        <span class="eyebrow">Prepare your repository</span>
+        <h3>Make ports and URLs overridable for parallel worktrees</h3>
+        <p>The workflow is meant to run in several git worktrees at once, and the QA step starts each worktree's Docker Compose environment. When a published port is already taken, the agent moves that stack to free ports. Your repository has to tell it how.</p>
+        <ul>
+          <li>Read every published host port from an environment variable with a default, and list those variables in the README.</li>
+          <li>Make the backend URL the frontend uses easy to override. The frontend runs in your browser, so it reaches the backend through the backend's host port. When that port moves, one variable must move the frontend with it.</li>
+          <li>If the backend checks CORS, build its allowed origin from the frontend port the same way.</li>
+          <li>Give each worktree its own <code>COMPOSE_PROJECT_NAME</code> so containers, networks and volumes don't collide.</li>
+        </ul>
+        <p>Without this, the agent falls back to a git-ignored <code>docker-compose.override.yml</code>, and a frontend with a hard-coded backend URL keeps calling the first worktree's backend.</p>
+      </div>
+      <div class="code-stack">
+        <div class="code-block">
+          <span class="code-name">docker-compose.yml</span>
+<pre><span class="key">services:</span>
+  db:
+    ports: ["<span class="key">${DB_PORT:-5432}</span>:5432"]
+  backend:
+    ports: ["<span class="key">${BACKEND_PORT:-8000}</span>:8000"]
+    environment:
+      CORS_ORIGIN: http://localhost:<span class="key">${FRONTEND_PORT:-3000}</span>
+  frontend:
+    ports: ["<span class="key">${FRONTEND_PORT:-3000}</span>:3000"]
+    environment:
+      <span class="dim"># the browser calls the backend through its host port</span>
+      VITE_API_URL: http://localhost:<span class="key">${BACKEND_PORT:-8000}</span></pre>
+        </div>
+        <div class="code-block">
+          <span class="code-name">.env in a second worktree</span>
+<pre>COMPOSE_PROJECT_NAME=myapp-feature-x
+DB_PORT=5433
+BACKEND_PORT=8001
+FRONTEND_PORT=3001</pre>
+        </div>
+        <div class="code-block">
+          <span class="code-name">README.md</span>
+<pre>## Running several copies at once
+Set DB_PORT, BACKEND_PORT and FRONTEND_PORT in .env
+to move the stack to free ports. The frontend reads the
+backend URL from VITE_API_URL, which follows BACKEND_PORT.</pre>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="band tinted" id="explorer" aria-labelledby="explorer-heading">
+<section class="band" id="explorer" aria-labelledby="explorer-heading">
   <div class="band-inner">
     <div class="section-head">
       <span class="eyebrow">Inside each stage</span>
@@ -451,7 +410,7 @@ footer .band-inner { display: flex; flex-wrap: wrap; justify-content: space-betw
   </div>
 </section>
 
-<section class="band" aria-labelledby="files-heading">
+<section class="band tinted" aria-labelledby="files-heading">
   <div class="band-inner">
     <div class="section-head">
       <span class="eyebrow">Where the work lands</span>
@@ -844,7 +803,6 @@ function renderSteps(stage) {
 function showStage(key) {
   currentStage = STAGES.find(stage => stage.key === key) || STAGES[0];
   tabList.querySelectorAll(".tab").forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.stage === currentStage.key)));
-  document.querySelectorAll(".leg").forEach(button => button.setAttribute("aria-current", String(button.dataset.stage === currentStage.key)));
   document.getElementById("stage-title").textContent = currentStage.name;
   document.getElementById("stage-summary").textContent = currentStage.summary;
   document.getElementById("stage-command").textContent = currentStage.command;

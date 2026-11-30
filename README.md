@@ -27,6 +27,7 @@ To get updates, run `claude plugin marketplace update m8-workflow`.
 - The [`gh`](https://cli.github.com/) CLI, authenticated, for `github-pr-review`
 - The Claude in Chrome extension, for the browser QA step of `implement-spec`
 - The tests the workflow writes assume Python and pytest
+- A repository ready for parallel worktrees: every host port its Docker Compose file publishes is read from an environment variable with a default, the README says which variables to set, and the backend URL the frontend calls from the browser (plus the backend's CORS origin, if any) follows those ports through one variable. See the [guide](https://andresgoag.github.io/m8_workflow/#parallel-worktrees) for a minimal example
 
 ## Workflow
 
